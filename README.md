@@ -5,7 +5,7 @@ Tienda web para IronGain SV (`@iron_gainsv`, Santa Ana, El Salvador): suplemento
 Stack: React 19 + Vite + React Router + Supabase (Postgres, Auth, Storage). CSS propio, sin frameworks de UI.
 
 ## Probar en local
-
+z
 ```bash
 npm install
 npm run dev
