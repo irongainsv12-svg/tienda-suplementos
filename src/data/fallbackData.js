@@ -14,6 +14,7 @@ export const fallbackSettings = {
   address: "Santa Ana, El Salvador",
   instagram_url: "https://www.instagram.com/iron_gainsv/",
   maps_url: "https://www.google.com/maps/search/?api=1&query=IronGain+SV+Santa+Ana+El+Salvador",
+  ga4_id: "",
   shipping_info:
     "Enviamos a los 14 departamentos de El Salvador. Santa Ana y zonas cercanas: entrega o retiro en tienda. Resto del país: envío por correo o encomienda, el costo se confirma por WhatsApp según destino. Los pedidos se confirman por WhatsApp antes de despachar.",
 };

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Loader2, Plus } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useStore } from "../context/StoreContext";
 import { formatPrice } from "../lib/format";
@@ -38,12 +40,20 @@ function PlanForm({ initial, onCancel, onSaved }) {
     if (!period) errs.push("Indica el período (por mes, por día...).");
     if (sort === null) errs.push("Orden inválido.");
     const features = f.featuresText.split("\n").map((l) => cleanText(l, 120)).filter(Boolean).slice(0, 12);
-    if (errs.length) return setErrors(errs);
+    if (errs.length) {
+      setErrors(errs);
+      toast.error(errs[0]);
+      return;
+    }
     setBusy(true);
     const payload = { name, price, period, description: cleanMultiline(f.description, 400), features, is_featured: f.is_featured, is_active: f.is_active, sort_order: sort };
     const { error } = f.id ? await supabase.from("gym_plans").update(payload).eq("id", f.id) : await supabase.from("gym_plans").insert(payload);
     setBusy(false);
-    if (error) return setErrors([`Error al guardar: ${error.message}`]);
+    if (error) {
+      toast.error(`Error al guardar: ${error.message}`);
+      return setErrors([`Error al guardar: ${error.message}`]);
+    }
+    toast.success(f.id ? "Plan actualizado." : "Plan creado.");
     onSaved();
   };
 
@@ -94,7 +104,13 @@ function PlanForm({ initial, onCancel, onSaved }) {
       </div>
       <div style={{ display: "flex", gap: 10 }}>
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? "Guardando..." : "Guardar plan"}
+          {busy ? (
+            <>
+              <Loader2 size={15} className="spin" /> Guardando...
+            </>
+          ) : (
+            "Guardar plan"
+          )}
         </button>
       </div>
     </form>
@@ -124,15 +140,22 @@ export default function PlansAdmin() {
   };
 
   const toggle = async (r) => {
-    const { error: err } = await supabase.from("gym_plans").update({ is_active: !r.is_active }).eq("id", r.id);
-    if (err) setError(err.message);
-    else refresh();
+    const next = !r.is_active;
+    const { error: err } = await supabase.from("gym_plans").update({ is_active: next }).eq("id", r.id);
+    if (err) toast.error(err.message);
+    else {
+      toast.success(next ? `Plan "${r.name}" visible.` : `Plan "${r.name}" oculto.`);
+      refresh();
+    }
   };
   const remove = async (r) => {
     if (!window.confirm(`¿Eliminar el plan "${r.name}"?`)) return;
     const { error: err } = await supabase.from("gym_plans").delete().eq("id", r.id);
-    if (err) setError(err.message);
-    else refresh();
+    if (err) toast.error(err.message);
+    else {
+      toast.success(`Plan "${r.name}" eliminado.`);
+      refresh();
+    }
   };
 
   if (editing)
@@ -152,7 +175,7 @@ export default function PlansAdmin() {
       <div className="admin-head">
         <h2>Planes del gimnasio</h2>
         <button type="button" className="btn btn-primary" onClick={() => setEditing(empty())}>
-          Nuevo plan
+          <Plus size={16} /> Nuevo plan
         </button>
       </div>
       {error && <div className="form-error" style={{ marginBottom: 12 }}>{error}</div>}

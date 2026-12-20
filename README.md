@@ -16,7 +16,7 @@ Sin variables de entorno la tienda usa los datos de ejemplo de `src/data/fallbac
 ## Conectar Supabase
 
 1. Crea un proyecto en [supabase.com](https://supabase.com).
-2. En **SQL Editor** pega y ejecuta todo `supabase/schema.sql`. Crea las tablas `products`, `gym_plans`, `site_settings`, el bucket `store-images` y las políticas RLS.
+2. En **SQL Editor** pega y ejecuta `supabase/schema.sql` y luego `supabase/analytics.sql`. Crean las tablas `products`, `gym_plans`, `site_settings`, `analytics_events`, el bucket `store-images` y las políticas RLS.
 3. En **Authentication > Providers > Email** desactiva **Allow new users to sign up**. Después crea tu usuario en **Authentication > Users > Add user** (correo y contraseña). Esto es importante: las políticas de escritura aceptan a cualquier usuario autenticado, así que nadie más debe poder registrarse.
 4. Copia `.env.example` a `.env` y completa:
    ```

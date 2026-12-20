@@ -22,13 +22,16 @@ export function StoreProvider({ children }) {
   const [settings, setSettings] = useState(fallbackSettings);
   const [loading, setLoading] = useState(true);
   const [usingFallback, setUsingFallback] = useState(!isSupabaseConfigured);
+  const [connectionError, setConnectionError] = useState(false);
 
   const load = useCallback(async () => {
+    setLoading(true);
     if (!supabase) {
       setProducts(fallbackProducts.map(normalizeProduct));
       setPlans(fallbackPlans);
       setSettings(fallbackSettings);
       setUsingFallback(true);
+      setConnectionError(false);
       setLoading(false);
       return;
     }
@@ -45,6 +48,7 @@ export function StoreProvider({ children }) {
       setPlans(pl.data || []);
       setSettings(st.data ? { ...fallbackSettings, ...st.data } : fallbackSettings);
       setUsingFallback(false);
+      setConnectionError(false);
     } catch (err) {
       // Esquema sin ejecutar o proyecto inaccesible: la tienda sigue funcionando con datos de ejemplo.
       console.warn("[IronGain] No se pudo leer Supabase, usando datos de ejemplo:", err?.message || err);
@@ -52,6 +56,7 @@ export function StoreProvider({ children }) {
       setPlans(fallbackPlans);
       setSettings(fallbackSettings);
       setUsingFallback(true);
+      setConnectionError(true);
     } finally {
       setLoading(false);
     }
@@ -62,8 +67,8 @@ export function StoreProvider({ children }) {
   }, [load]);
 
   const value = useMemo(
-    () => ({ products, plans, settings, loading, usingFallback, reload: load }),
-    [products, plans, settings, loading, usingFallback, load]
+    () => ({ products, plans, settings, loading, usingFallback, connectionError, reload: load }),
+    [products, plans, settings, loading, usingFallback, connectionError, load]
   );
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

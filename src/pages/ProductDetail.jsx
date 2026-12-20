@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useStore } from "../context/StoreContext";
 import { useCart } from "../context/CartContext";
@@ -18,6 +18,7 @@ import {
   parseBullets,
 } from "../lib/products";
 import { productMessage, waLink } from "../lib/whatsapp";
+import { trackEvent } from "../lib/analytics";
 
 export default function ProductDetail() {
   const { slug } = useParams();
@@ -72,6 +73,10 @@ function Detail({ product }) {
   const safeQty = Math.min(qty, qtyMax);
 
   usePageMeta(`${product.brand} ${product.name}`, product.description.split("\n")[0].slice(0, 155));
+
+  useEffect(() => {
+    trackEvent("product_view", { product });
+  }, [product.id]);
 
   const { intro, bullets } = parseBullets(product.description);
   const specEntries = Object.entries(product.specs || {}).filter(([, v]) => String(v).trim());
@@ -182,7 +187,14 @@ function Detail({ product }) {
             <button type="button" className="btn btn-primary" onClick={onAdd} disabled={!available} style={{ minHeight: 52 }}>
               {available ? "Agregar al carrito" : "Agotado"}
             </button>
-            <a className="btn btn-wa" href={waHref} target="_blank" rel="noopener noreferrer" style={{ minHeight: 52 }}>
+            <a
+              className="btn btn-wa"
+              href={waHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ minHeight: 52 }}
+              onClick={() => trackEvent("whatsapp_click", { product, meta: { source: "detail", variant: variantName || null, qty: safeQty } })}
+            >
               <WhatsAppIcon width="18" height="18" /> Pedir ahora por WhatsApp
             </a>
           </div>

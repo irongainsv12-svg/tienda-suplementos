@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { BarChart3, Package, Dumbbell, Settings, LogOut, ExternalLink, Menu, X } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { isValidEmail } from "../lib/sanitize";
+import AnalyticsAdmin from "./AnalyticsAdmin";
 import ProductsAdmin from "./ProductsAdmin";
 import PlansAdmin from "./PlansAdmin";
 import SettingsAdmin from "./SettingsAdmin";
-import { Link } from "react-router-dom";
 
-const TABS = [
-  { id: "products", label: "Productos" },
-  { id: "plans", label: "Planes del gimnasio" },
-  { id: "settings", label: "Configuración" },
+const NAV_ITEMS = [
+  { id: "analytics", label: "Resumen / Analíticas", icon: BarChart3 },
+  { id: "products", label: "Productos", icon: Package },
+  { id: "plans", label: "Planes del Gym", icon: Dumbbell },
+  { id: "settings", label: "Configuración", icon: Settings },
 ];
 
 function useNoIndex() {
@@ -32,9 +35,13 @@ function NotConfigured() {
           Supabase no está configurado, por lo que la tienda funciona con datos de ejemplo y no hay nada que administrar todavía.
         </p>
         <ol className="muted" style={{ paddingLeft: 18, display: "grid", gap: 6, margin: 0 }}>
-          <li>Crea un proyecto en Supabase y ejecuta <code>supabase/schema.sql</code> en el SQL Editor.</li>
+          <li>
+            Crea un proyecto en Supabase y ejecuta <code>supabase/schema.sql</code> y <code>supabase/analytics.sql</code> en el SQL Editor.
+          </li>
           <li>Crea tu usuario en Authentication &gt; Users y desactiva el registro público.</li>
-          <li>Copia <code>.env.example</code> a <code>.env</code> con tu URL y anon key, y reinicia.</li>
+          <li>
+            Copia <code>.env.example</code> a <code>.env</code> con tu URL y anon key, y reinicia.
+          </li>
         </ol>
         <Link to="/" className="btn btn-outline">
           Volver a la tienda
@@ -69,7 +76,6 @@ function Login() {
       const n = fails + 1;
       setFails(n);
       if (n >= 5) setLockUntil(Date.now() + 30_000);
-      // Mensaje genérico: no revela si el correo existe.
       setError("Correo o contraseña incorrectos.");
     }
   };
@@ -112,7 +118,8 @@ function Login() {
 export default function AdminPage() {
   useNoIndex();
   const [session, setSession] = useState(undefined);
-  const [tab, setTab] = useState("products");
+  const [tab, setTab] = useState("analytics");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
     if (!supabase) return undefined;
@@ -125,37 +132,76 @@ export default function AdminPage() {
   if (session === undefined) return <div className="login muted">Cargando...</div>;
   if (!session) return <Login />;
 
+  const selectTab = (id) => {
+    setTab(id);
+    setSidebarOpen(false);
+  };
+
   return (
-    <div className="admin">
-      <div className="admin__top">
-        <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
+    <div className="admin-shell">
+      {sidebarOpen && <div className="admin-backdrop" onClick={() => setSidebarOpen(false)} />}
+
+      <aside className={`admin-sidebar ${sidebarOpen ? "open" : ""}`} aria-label="Menú de administración">
+        <div className="admin-sidebar__brand">
           <div className="logo" style={{ fontSize: 22 }}>
             IRONGAIN <span>SV</span>
           </div>
-          <span className="muted" style={{ fontSize: 13 }}>
-            {session.user.email}
-          </span>
+          <button type="button" className="icon-btn admin-sidebar__close" aria-label="Cerrar menú" onClick={() => setSidebarOpen(false)}>
+            <X size={20} />
+          </button>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          <Link to="/" className="btn btn-outline btn-sm">
-            Ver tienda
+
+        <div className="admin-sidebar__user">
+          <small>Sesión activa</small>
+          <span>{session.user.email}</span>
+        </div>
+
+        <nav className="admin-nav">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`admin-nav__item ${tab === item.id ? "on" : ""}`}
+                onClick={() => selectTab(item.id)}
+              >
+                <Icon size={17} aria-hidden="true" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="admin-sidebar__foot">
+          <Link to="/" className="btn btn-outline btn-sm btn-block">
+            <ExternalLink size={14} /> Ver tienda
           </Link>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => supabase.auth.signOut()}>
-            Cerrar sesión
+          <button type="button" className="btn btn-outline btn-sm btn-block" onClick={() => supabase.auth.signOut()}>
+            <LogOut size={14} /> Cerrar sesión
           </button>
         </div>
-      </div>
-      <div className="admin__tabs" role="tablist">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>
-            {t.label}
+      </aside>
+
+      <div className="admin-content">
+        <header className="admin-mobile-bar">
+          <button type="button" className="icon-btn" aria-label="Abrir menú" onClick={() => setSidebarOpen(true)}>
+            <Menu size={20} />
           </button>
-        ))}
-      </div>
-      <div className="admin__main">
-        {tab === "products" && <ProductsAdmin />}
-        {tab === "plans" && <PlansAdmin />}
-        {tab === "settings" && <SettingsAdmin />}
+          <div className="logo" style={{ fontSize: 20 }}>
+            IRONGAIN <span>SV</span>
+          </div>
+          <Link to="/" className="btn btn-outline btn-sm">
+            Tienda
+          </Link>
+        </header>
+
+        <main className="admin__main">
+          {tab === "analytics" && <AnalyticsAdmin onGoProducts={() => selectTab("products")} />}
+          {tab === "products" && <ProductsAdmin />}
+          {tab === "plans" && <PlansAdmin />}
+          {tab === "settings" && <SettingsAdmin />}
+        </main>
       </div>
     </div>
   );

@@ -14,6 +14,7 @@ import {
   productImage,
 } from "../lib/products";
 import { productMessage, waLink } from "../lib/whatsapp";
+import { trackEvent } from "../lib/analytics";
 
 export default function ProductCard({ product }) {
   const { add, openCart } = useCart();
@@ -77,7 +78,13 @@ export default function ProductCard({ product }) {
           <button type="button" className="btn btn-primary" onClick={onAdd} disabled={!available}>
             {available ? "Agregar al carrito" : "Agotado"}
           </button>
-          <a className="btn btn-wa" href={waHref} target="_blank" rel="noopener noreferrer">
+          <a
+            className="btn btn-wa"
+            href={waHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackEvent("whatsapp_click", { product, meta: { source: "card", variant: variantName || null } })}
+          >
             Pedir por WhatsApp
           </a>
         </div>

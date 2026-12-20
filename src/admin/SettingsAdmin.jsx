@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useStore } from "../context/StoreContext";
 import { cleanText, cleanMultiline, safeUrl } from "../lib/sanitize";
+
+const GA4_RE = /^G-[A-Z0-9]{6,15}$/;
 
 function scheduleToText(s) {
   return (Array.isArray(s) ? s : []).map((x) => `${x.days} | ${x.hours}`).join("\n");
@@ -34,7 +38,6 @@ export default function SettingsAdmin() {
   const { settings, reload } = useStore();
   const [f, setF] = useState(null);
   const [errors, setErrors] = useState([]);
-  const [ok, setOk] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -45,19 +48,18 @@ export default function SettingsAdmin() {
       address: settings.address || "",
       instagram_url: settings.instagram_url || "",
       maps_url: settings.maps_url || "",
+      ga4_id: settings.ga4_id || "",
       shipping_info: settings.shipping_info || "",
     });
   }, [settings]);
 
   if (!f) return null;
   const set = (k) => (e) => {
-    setOk(false);
     setF((s) => ({ ...s, [k]: e.target.value }));
   };
 
   const submit = async (e) => {
     e.preventDefault();
-    setOk(false);
     const errs = [];
     const wa = normalizeWhatsApp(f.whatsapp_number);
     if (!wa) errs.push("WhatsApp inválido: usa 8 dígitos (7650-5440) o con prefijo 503.");
@@ -67,9 +69,15 @@ export default function SettingsAdmin() {
     if (f.instagram_url.trim() && (!insta || !/^https:\/\//.test(insta))) errs.push("El enlace de Instagram debe empezar con https://");
     const maps = safeUrl(f.maps_url);
     if (f.maps_url.trim() && (!maps || !/^https:\/\//.test(maps))) errs.push("El enlace de Google Maps debe empezar con https://");
+    const ga4 = cleanText(f.ga4_id, 20).toUpperCase();
+    if (ga4 && !GA4_RE.test(ga4)) errs.push("ID de Google Analytics 4 inválido (formato: G-XXXXXXXXXX).");
     const address = cleanText(f.address, 200);
     if (!address) errs.push("La dirección es obligatoria.");
-    if (errs.length) return setErrors(errs);
+    if (errs.length) {
+      setErrors(errs);
+      toast.error(errs[0]);
+      return;
+    }
     setErrors([]);
     setBusy(true);
     const { error } = await supabase.from("site_settings").upsert({
@@ -80,11 +88,15 @@ export default function SettingsAdmin() {
       address,
       instagram_url: insta,
       maps_url: maps,
+      ga4_id: ga4,
       shipping_info: cleanMultiline(f.shipping_info, 1000),
     });
     setBusy(false);
-    if (error) return setErrors([`Error al guardar: ${error.message}`]);
-    setOk(true);
+    if (error) {
+      toast.error(`Error al guardar: ${error.message}`);
+      return setErrors([`Error al guardar: ${error.message}`]);
+    }
+    toast.success("Configuración guardada.");
     reload();
   };
 
@@ -102,7 +114,6 @@ export default function SettingsAdmin() {
           </ul>
         </div>
       )}
-      {ok && <div className="form-ok">Configuración guardada.</div>}
       <div className="form-grid">
         <div className="field">
           <label htmlFor="st-wa">Número de WhatsApp</label>
@@ -132,13 +143,24 @@ export default function SettingsAdmin() {
           <input id="st-maps" className="input" type="url" value={f.maps_url} onChange={set("maps_url")} />
         </div>
         <div className="field full">
+          <label htmlFor="st-ga4">ID de Google Analytics 4 (opcional)</label>
+          <input id="st-ga4" className="input" maxLength={20} placeholder="G-XXXXXXXXXX" value={f.ga4_id} onChange={set("ga4_id")} />
+          <small>Al guardarlo aquí se activa automáticamente en la tienda pública (requiere haber ejecutado supabase/analytics.sql).</small>
+        </div>
+        <div className="field full">
           <label htmlFor="st-ship">Información de envíos</label>
           <textarea id="st-ship" className="textarea" rows={4} maxLength={1000} value={f.shipping_info} onChange={set("shipping_info")} />
         </div>
       </div>
       <div>
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? "Guardando..." : "Guardar configuración"}
+          {busy ? (
+            <>
+              <Loader2 size={15} className="spin" /> Guardando...
+            </>
+          ) : (
+            "Guardar configuración"
+          )}
         </button>
       </div>
     </form>

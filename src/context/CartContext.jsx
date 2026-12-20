@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useStore } from "./StoreContext";
 import { findVariant, variantPrice, variantStock, productImage } from "../lib/products";
 import { cleanText, cleanMultiline } from "../lib/sanitize";
+import { trackEvent } from "../lib/analytics";
 
 const CartContext = createContext(null);
 const KEY = "irongain_cart_v1";
@@ -96,6 +97,7 @@ export function CartProvider({ children }) {
       return [...prev, { productId: product.id, variant: variantName, qty: Math.min(qty, stock, MAX_QTY) }];
     });
     setToast({ text: `${product.name}${variantName ? " (" + variantName + ")" : ""} agregado al carrito` });
+    trackEvent("add_to_cart", { product, meta: { variant: variantName || null, qty } });
     return true;
   }, []);
 

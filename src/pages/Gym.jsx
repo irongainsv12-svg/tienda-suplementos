@@ -5,6 +5,7 @@ import { formatPrice } from "../lib/format";
 import { safeUrl } from "../lib/sanitize";
 import { waLink } from "../lib/whatsapp";
 import { WhatsAppIcon } from "../components/Icons";
+import { trackEvent } from "../lib/analytics";
 
 const PHOTOS = [
   { src: "/img/gym-1.jpg", alt: "Zona de peso libre y racks del gimnasio IronGain" },
@@ -72,7 +73,13 @@ export default function Gym() {
                   Abrir en Google Maps
                 </a>
               )}
-              <a className="btn btn-wa" href={enroll("")} target="_blank" rel="noopener noreferrer">
+              <a
+                className="btn btn-wa"
+                href={enroll("")}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackEvent("whatsapp_click", { meta: { source: "gym_info" } })}
+              >
                 <WhatsAppIcon width="16" height="16" /> Consultar por WhatsApp
               </a>
             </div>
@@ -108,7 +115,13 @@ export default function Gym() {
                       ))}
                     </ul>
                   )}
-                  <a className={`btn ${pl.is_featured ? "btn-wa-solid" : "btn-wa"}`} href={enroll(pl.name)} target="_blank" rel="noopener noreferrer">
+                  <a
+                    className={`btn ${pl.is_featured ? "btn-wa-solid" : "btn-wa"}`}
+                    href={enroll(pl.name)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackEvent("whatsapp_click", { meta: { source: "gym_plan", plan: pl.name } })}
+                  >
                     Inscribirme por WhatsApp
                   </a>
                 </article>

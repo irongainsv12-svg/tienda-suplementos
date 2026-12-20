@@ -6,6 +6,7 @@ import { cartMessage, waLink } from "../lib/whatsapp";
 import { cleanText, cleanMultiline } from "../lib/sanitize";
 import { CloseIcon, WhatsAppIcon } from "./Icons";
 import { useOverlay } from "./useOverlay";
+import { trackEvent } from "../lib/analytics";
 
 const DESTINOS = [
   "Santa Ana",
@@ -144,7 +145,10 @@ export default function CartDrawer() {
               aria-disabled={!href}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={(e) => !href && e.preventDefault()}
+              onClick={(e) => {
+                if (!href) e.preventDefault();
+                else trackEvent("whatsapp_click", { meta: { source: "cart", count, subtotal } });
+              }}
             >
               <WhatsAppIcon width="18" height="18" /> Enviar pedido por WhatsApp
             </a>

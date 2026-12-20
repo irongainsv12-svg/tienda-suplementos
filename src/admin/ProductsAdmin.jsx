@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { Loader2, Plus, Minus, Eye, EyeOff, Pencil, Copy, Trash2, RefreshCw, Upload } from "lucide-react";
 import { supabase, STORAGE_BUCKET } from "../lib/supabase";
 import { useStore } from "../context/StoreContext";
 import { formatPrice } from "../lib/format";
@@ -11,52 +13,97 @@ import {
   productToForm,
   validateProductForm,
 } from "../lib/adminForms";
+import Combobox from "./Combobox";
 
 function ImageManager({ images, onChange }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [pending, setPending] = useState([]);
   const [url, setUrl] = useState("");
 
-  const upload = async (e) => {
+  useEffect(() => {
+    return () => {
+      pending.forEach((p) => URL.revokeObjectURL(p.preview));
+    };
+  }, [pending]);
+
+  const onSelectFiles = (e) => {
     const files = [...(e.target.files || [])];
     e.target.value = "";
     if (!files.length) return;
-    setError("");
-    if (images.length + files.length > 10) return setError("Máximo 10 imágenes por producto.");
-    setBusy(true);
-    const added = [];
+    if (images.length + pending.length + files.length > 10) {
+      toast.error("Máximo 10 imágenes por producto.");
+      return;
+    }
+
+    const valid = [];
     for (const file of files) {
       const ext = ALLOWED_IMAGE_TYPES[file.type];
       if (!ext) {
-        setError("Solo se permiten imágenes JPG, PNG, WEBP o AVIF.");
+        toast.error(`Formato no permitido en "${cleanText(file.name, 40)}". Usa JPG, PNG, WEBP o AVIF.`);
         continue;
       }
       if (file.size > MAX_IMAGE_BYTES) {
-        setError(`"${cleanText(file.name, 40)}" supera los 5 MB.`);
+        toast.error(`"${cleanText(file.name, 40)}" supera los 5 MB.`);
         continue;
       }
-      const path = `products/${crypto.randomUUID()}.${ext}`;
-      const { error: err } = await supabase.storage.from(STORAGE_BUCKET).upload(path, file, {
+      valid.push({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        file,
+        ext,
+        preview: URL.createObjectURL(file),
+        name: cleanText(file.name, 40),
+      });
+    }
+    if (valid.length) setPending((prev) => [...prev, ...valid]);
+  };
+
+  const removePending = (id) => {
+    setPending((prev) => {
+      const item = prev.find((p) => p.id === id);
+      if (item) URL.revokeObjectURL(item.preview);
+      return prev.filter((p) => p.id !== id);
+    });
+  };
+
+  const confirmUpload = async () => {
+    if (!pending.length) return;
+    setBusy(true);
+    const added = [];
+    for (const item of pending) {
+      const path = `products/${crypto.randomUUID()}.${item.ext}`;
+      const { error: err } = await supabase.storage.from(STORAGE_BUCKET).upload(path, item.file, {
         cacheControl: "31536000",
-        contentType: file.type,
+        contentType: item.file.type,
         upsert: false,
       });
       if (err) {
-        setError(`No se pudo subir la imagen: ${err.message}`);
+        toast.error(`No se pudo subir "${item.name}": ${err.message}`);
         continue;
       }
       added.push(supabase.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl);
+      URL.revokeObjectURL(item.preview);
     }
     setBusy(false);
-    if (added.length) onChange([...images, ...added]);
+    setPending([]);
+    if (added.length) {
+      onChange([...images, ...added]);
+      toast.success(added.length === 1 ? "Imagen subida correctamente." : `${added.length} imágenes subidas.`);
+    }
   };
 
   const addUrl = () => {
     const u = safeUrl(url);
-    if (!u) return setError("URL de imagen inválida.");
-    setError("");
+    if (!u) {
+      toast.error("URL de imagen inválida.");
+      return;
+    }
+    if (images.length >= 10) {
+      toast.error("Máximo 10 imágenes por producto.");
+      return;
+    }
     onChange([...images, u]);
     setUrl("");
+    toast.success("URL agregada.");
   };
 
   const move = (i, d) => {
@@ -68,31 +115,62 @@ function ImageManager({ images, onChange }) {
   };
 
   return (
-    <div style={{ display: "grid", gap: 12 }}>
-      {error && <div className="form-error">{error}</div>}
-      <div className="img-list">
-        {images.map((src, i) => (
-          <div key={src + i} className="img-item" title={i === 0 ? "Imagen principal" : ""}>
-            <img src={src} alt="" />
-            <button type="button" aria-label="Quitar imagen" onClick={() => onChange(images.filter((_, k) => k !== i))}>
-              ×
-            </button>
-            <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, display: "flex", justifyContent: "space-between", background: "rgba(10,10,10,.8)", fontSize: 11 }}>
-              <button type="button" style={{ position: "static", width: 24, border: 0 }} aria-label="Mover a la izquierda" onClick={() => move(i, -1)}>
-                ‹
+    <div style={{ display: "grid", gap: 14 }}>
+      {images.length > 0 && (
+        <div className="img-list">
+          {images.map((src, i) => (
+            <div key={src + i} className="img-item" title={i === 0 ? "Imagen principal" : ""}>
+              <img src={src} alt="" />
+              <button type="button" aria-label="Quitar imagen" onClick={() => onChange(images.filter((_, k) => k !== i))}>
+                ×
               </button>
-              {i === 0 && <span style={{ alignSelf: "center", color: "var(--gold)" }}>Principal</span>}
-              <button type="button" style={{ position: "static", width: 24, border: 0 }} aria-label="Mover a la derecha" onClick={() => move(i, 1)}>
-                ›
-              </button>
+              <div className="img-item__bar">
+                <button type="button" aria-label="Mover a la izquierda" onClick={() => move(i, -1)}>
+                  ‹
+                </button>
+                {i === 0 && <span className="img-item__tag">Principal</span>}
+                <button type="button" aria-label="Mover a la derecha" onClick={() => move(i, 1)}>
+                  ›
+                </button>
+              </div>
             </div>
+          ))}
+        </div>
+      )}
+
+      {pending.length > 0 && (
+        <div className="pending-box">
+          <div className="pending-box__head">
+            <span>Vista previa ({pending.length} por confirmar)</span>
+            <button type="button" className="btn btn-primary btn-sm" onClick={confirmUpload} disabled={busy}>
+              {busy ? (
+                <>
+                  <Loader2 size={14} className="spin" /> Subiendo...
+                </>
+              ) : (
+                <>
+                  <Upload size={14} /> Confirmar subida
+                </>
+              )}
+            </button>
           </div>
-        ))}
-      </div>
+          <div className="img-list">
+            {pending.map((p) => (
+              <div key={p.id} className="img-item img-item--pending">
+                <img src={p.preview} alt={p.name} />
+                <button type="button" aria-label="Descartar vista previa" onClick={() => removePending(p.id)} disabled={busy}>
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-        <label className="btn btn-outline btn-sm" style={{ cursor: "pointer" }}>
-          {busy ? "Subiendo..." : "Subir imágenes"}
-          <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden onChange={upload} disabled={busy} />
+        <label className="btn btn-outline btn-sm" style={{ cursor: busy ? "not-allowed" : "pointer" }}>
+          <Upload size={14} /> Seleccionar imágenes
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden onChange={onSelectFiles} disabled={busy} />
         </label>
         <input className="input" style={{ maxWidth: 340 }} placeholder="o pega una URL https://..." value={url} onChange={(e) => setUrl(e.target.value)} aria-label="URL de imagen" />
         <button type="button" className="btn btn-outline btn-sm" onClick={addUrl} disabled={!url.trim()}>
@@ -104,26 +182,36 @@ function ImageManager({ images, onChange }) {
   );
 }
 
-function ProductForm({ initial, categories, onCancel, onSaved }) {
+function ProductForm({ initial, brands, categories, onCancel, onSaved }) {
   const [f, setF] = useState(initial);
   const [slugTouched, setSlugTouched] = useState(!!initial.id);
   const [errors, setErrors] = useState([]);
   const [busy, setBusy] = useState(false);
+
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
+
+  const autoSlug = (brandVal, nameVal) => slugify(`${brandVal} ${nameVal}`.trim());
 
   const submit = async (e) => {
     e.preventDefault();
     const { errors: errs, payload } = validateProductForm(f);
-    if (errs.length) return setErrors(errs);
+    if (errs.length) {
+      setErrors(errs);
+      toast.error(errs[0]);
+      return;
+    }
     setErrors([]);
     setBusy(true);
     const q = f.id ? supabase.from("products").update(payload).eq("id", f.id) : supabase.from("products").insert(payload);
     const { error } = await q;
     setBusy(false);
     if (error) {
-      setErrors([error.code === "23505" ? "Ya existe un producto con ese slug. Cambia el slug." : `Error al guardar: ${error.message}`]);
+      const msg = error.code === "23505" ? "Ya existe un producto con ese slug. Cambia el slug." : `Error al guardar: ${error.message}`;
+      setErrors([msg]);
+      toast.error(msg);
       return;
     }
+    toast.success(f.id ? "Producto actualizado." : "Producto creado.");
     onSaved();
   };
 
@@ -131,7 +219,7 @@ function ProductForm({ initial, categories, onCancel, onSaved }) {
     <form className="panel" onSubmit={submit} noValidate>
       <div className="admin-head" style={{ margin: 0 }}>
         <h2>{f.id ? "Editar producto" : "Nuevo producto"}</h2>
-        <button type="button" className="btn btn-outline btn-sm" onClick={onCancel}>
+        <button type="button" className="btn btn-outline btn-sm" onClick={onCancel} disabled={busy}>
           Cancelar
         </button>
       </div>
@@ -154,23 +242,21 @@ function ProductForm({ initial, categories, onCancel, onSaved }) {
             value={f.name}
             onChange={(e) => {
               const name = e.target.value;
-              setF((s) => ({ ...s, name, slug: slugTouched ? s.slug : slugify(`${s.brand} ${name}`) }));
+              setF((s) => ({ ...s, name, slug: slugTouched ? s.slug : autoSlug(s.brand, name) }));
             }}
           />
         </div>
-        <div className="field">
-          <label htmlFor="pf-brand">Marca</label>
-          <input
-            id="pf-brand"
-            className="input"
-            maxLength={60}
-            value={f.brand}
-            onChange={(e) => {
-              const brand = e.target.value;
-              setF((s) => ({ ...s, brand, slug: slugTouched ? s.slug : slugify(`${brand} ${s.name}`) }));
-            }}
-          />
-        </div>
+
+        <Combobox
+          id="pf-brand"
+          label="Marca"
+          value={f.brand}
+          options={brands}
+          placeholder="Buscar o crear marca..."
+          maxLength={60}
+          onChange={(brand) => setF((s) => ({ ...s, brand, slug: slugTouched ? s.slug : autoSlug(brand, s.name) }))}
+        />
+
         <div className="field">
           <label htmlFor="pf-type">Tipo</label>
           <select id="pf-type" className="input" value={f.type} onChange={set("type")}>
@@ -181,29 +267,45 @@ function ProductForm({ initial, categories, onCancel, onSaved }) {
             ))}
           </select>
         </div>
-        <div className="field">
-          <label htmlFor="pf-cat">Categoría</label>
-          <input id="pf-cat" className="input" list="pf-cats" maxLength={60} value={f.category} onChange={set("category")} />
-          <datalist id="pf-cats">
-            {categories.map((c) => (
-              <option key={c} value={c} />
-            ))}
-          </datalist>
-        </div>
+
+        <Combobox
+          id="pf-cat"
+          label="Categoría"
+          value={f.category}
+          options={categories}
+          placeholder="Buscar o crear categoría..."
+          maxLength={60}
+          onChange={(category) => setF((s) => ({ ...s, category }))}
+        />
+
         <div className="field full">
           <label htmlFor="pf-slug">Slug (URL)</label>
-          <input
-            id="pf-slug"
-            className="input"
-            maxLength={80}
-            value={f.slug}
-            onChange={(e) => {
-              setSlugTouched(true);
-              setF((s) => ({ ...s, slug: e.target.value }));
-            }}
-          />
+          <div style={{ display: "flex", gap: 8 }}>
+            <input
+              id="pf-slug"
+              className="input"
+              maxLength={80}
+              value={f.slug}
+              onChange={(e) => {
+                setSlugTouched(true);
+                setF((s) => ({ ...s, slug: e.target.value }));
+              }}
+            />
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              title="Regenerar slug desde marca y nombre"
+              onClick={() => {
+                setSlugTouched(false);
+                setF((s) => ({ ...s, slug: autoSlug(s.brand, s.name) }));
+              }}
+            >
+              <RefreshCw size={14} /> Regenerar
+            </button>
+          </div>
           <small>/producto/{slugify(f.slug) || "..."}</small>
         </div>
+
         <div className="field">
           <label htmlFor="pf-price">Precio USD</label>
           <input id="pf-price" className="input" inputMode="decimal" value={f.price} onChange={set("price")} />
@@ -227,15 +329,15 @@ function ProductForm({ initial, categories, onCancel, onSaved }) {
         </div>
         <div className="field full">
           <label htmlFor="pf-desc">Descripción y beneficios</label>
-          <textarea id="pf-desc" className="textarea" rows={6} maxLength={4000} value={f.description} onChange={set("description")} />
-          <small>Las líneas que empiezan con "- " se muestran como lista de beneficios.</small>
+          <textarea id="pf-desc" className="textarea" rows={5} maxLength={4000} value={f.description} onChange={set("description")} />
+          <small>Las líneas que empiezan con &quot;- &quot; se muestran como lista de beneficios.</small>
         </div>
         <div className="field">
           <label htmlFor="pf-variants">Variantes (una por línea)</label>
           <textarea
             id="pf-variants"
             className="textarea"
-            rows={6}
+            rows={5}
             value={f.variantsText}
             onChange={set("variantsText")}
             placeholder={"Blue Raspberry | 39.99 | 8\nFruit Punch | 39.99 | 0"}
@@ -247,7 +349,7 @@ function ProductForm({ initial, categories, onCancel, onSaved }) {
           <textarea
             id="pf-specs"
             className="textarea"
-            rows={6}
+            rows={5}
             value={f.specsText}
             onChange={set("specsText")}
             placeholder={"Estaciones: 4\nGrupos musculares: Pecho, espalda, piernas\nDimensiones: 220 x 180 x 210 cm"}
@@ -261,9 +363,15 @@ function ProductForm({ initial, categories, onCancel, onSaved }) {
       </div>
       <div style={{ display: "flex", gap: 10 }}>
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? "Guardando..." : "Guardar producto"}
+          {busy ? (
+            <>
+              <Loader2 size={16} className="spin" /> Guardando...
+            </>
+          ) : (
+            "Guardar producto"
+          )}
         </button>
-        <button type="button" className="btn btn-outline" onClick={onCancel}>
+        <button type="button" className="btn btn-outline" onClick={onCancel} disabled={busy}>
           Cancelar
         </button>
       </div>
@@ -272,24 +380,23 @@ function ProductForm({ initial, categories, onCancel, onSaved }) {
 }
 
 export default function ProductsAdmin() {
-  const { reload } = useStore();
+  const { products: fallbackList, reload } = useStore();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [busyId, setBusyId] = useState(null);
   const [editing, setEditing] = useState(null);
   const [q, setQ] = useState("");
-  const [typeFilter, setTypeFilter] = useState("");
+  const [catFilter, setCatFilter] = useState("");
+  const [stockFilter, setStockFilter] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
     const { data, error: err } = await supabase.from("products").select("*").order("created_at", { ascending: false });
-    if (err) setError(err.message);
-    else {
-      setError("");
-      setRows(data || []);
-    }
+    if (err) toast.error(`Error cargando productos: ${err.message}`);
+    else setRows(data || []);
     setLoading(false);
   }, []);
+
   useEffect(() => {
     load();
   }, [load]);
@@ -299,38 +406,86 @@ export default function ProductsAdmin() {
     reload();
   };
 
-  const categories = useMemo(() => [...new Set(rows.map((r) => r.category))].sort(), [rows]);
+  // Combina valores existentes en Supabase y fallback de catálogo para evitar duplicados desde el día 1
+  const sourceForOptions = rows.length ? rows : fallbackList;
+  const categories = useMemo(
+    () => [...new Set(sourceForOptions.map((r) => r.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es")),
+    [sourceForOptions]
+  );
+  const brands = useMemo(
+    () => [...new Set(sourceForOptions.map((r) => r.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es")),
+    [sourceForOptions]
+  );
+
   const list = rows.filter((r) => {
-    const t = `${r.name} ${r.brand} ${r.category}`.toLowerCase();
-    return (!q || t.includes(q.toLowerCase())) && (!typeFilter || r.type === typeFilter);
+    const text = `${r.name} ${r.brand} ${r.category} ${r.slug}`.toLowerCase();
+    const matchQ = !q || text.includes(q.toLowerCase());
+    const matchCat = !catFilter || r.category === catFilter;
+    const st = Number(r.stock) || 0;
+    const matchStock =
+      !stockFilter ||
+      (stockFilter === "in" && st > 0) ||
+      (stockFilter === "low" && st > 0 && st < 3) ||
+      (stockFilter === "out" && st <= 0);
+    return matchQ && matchCat && matchStock;
   });
 
-  const toggle = async (r) => {
-    const { error: err } = await supabase.from("products").update({ is_active: !r.is_active }).eq("id", r.id);
-    if (err) setError(err.message);
-    else refresh();
+  const toggleVisibility = async (r) => {
+    setBusyId(r.id);
+    const next = !r.is_active;
+    const { error: err } = await supabase.from("products").update({ is_active: next }).eq("id", r.id);
+    setBusyId(null);
+    if (err) return toast.error(err.message);
+    toast.success(next ? `"${r.name}" ahora es visible.` : `"${r.name}" quedó oculto.`);
+    refresh();
+  };
+
+  const adjustStock = async (r, delta) => {
+    const current = Number(r.stock) || 0;
+    const next = Math.max(0, current + delta);
+    if (next === current) return;
+    setBusyId(r.id);
+    const { error: err } = await supabase.from("products").update({ stock: next }).eq("id", r.id);
+    setBusyId(null);
+    if (err) return toast.error(err.message);
+    setRows((prev) => prev.map((x) => (x.id === r.id ? { ...x, stock: next } : x)));
+    toast.success(`Stock de "${r.name}": ${next}`);
+    reload();
   };
 
   const duplicate = async (r) => {
+    setBusyId(r.id);
     // eslint-disable-next-line no-unused-vars
     const { id, created_at, ...rest } = r;
-    const copy = { ...rest, name: cleanText(`${r.name} (copia)`, 120), slug: `${r.slug}-copia-${Date.now().toString(36)}`.slice(0, 80), is_active: false, is_featured: false };
+    const copy = {
+      ...rest,
+      name: cleanText(`${r.name} (copia)`, 120),
+      slug: `${r.slug}-copia-${Date.now().toString(36)}`.slice(0, 80),
+      is_active: false,
+      is_featured: false,
+    };
     const { error: err } = await supabase.from("products").insert(copy);
-    if (err) setError(err.message);
-    else refresh();
+    setBusyId(null);
+    if (err) return toast.error(err.message);
+    toast.success(`"${r.name}" duplicado (oculto por defecto).`);
+    refresh();
   };
 
   const remove = async (r) => {
-    if (!window.confirm(`¿Eliminar "${r.name}" de forma permanente? Si solo quieres quitarlo de la tienda, usa Ocultar.`)) return;
+    if (!window.confirm(`¿Eliminar "${r.name}" de forma permanente? Si solo quieres quitarlo de la tienda, usa el interruptor de visibilidad.`)) return;
+    setBusyId(r.id);
     const { error: err } = await supabase.from("products").delete().eq("id", r.id);
-    if (err) setError(err.message);
-    else refresh();
+    setBusyId(null);
+    if (err) return toast.error(err.message);
+    toast.success(`"${r.name}" eliminado.`);
+    refresh();
   };
 
   if (editing) {
     return (
       <ProductForm
         initial={editing}
+        brands={brands}
         categories={categories}
         onCancel={() => setEditing(null)}
         onSaved={() => {
@@ -344,29 +499,45 @@ export default function ProductsAdmin() {
   return (
     <>
       <div className="admin-head">
-        <h2>Suplementos y máquinas</h2>
+        <div>
+          <h2>Productos</h2>
+          <p className="muted" style={{ fontSize: 13 }}>
+            {rows.length} registrados · Ajusta stock o visibilidad directo en la tabla.
+          </p>
+        </div>
         <button type="button" className="btn btn-primary" onClick={() => setEditing(emptyProductForm())}>
-          Nuevo producto
+          <Plus size={16} /> Nuevo producto
         </button>
       </div>
-      {error && <div className="form-error" style={{ marginBottom: 12 }}>{error}</div>}
+
       <div className="admin-filters">
-        <input className="input" placeholder="Buscar por nombre, marca o categoría" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar" />
-        <select className="select" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label="Filtrar por tipo">
-          <option value="">Todos los tipos</option>
-          {Object.entries(PRODUCT_TYPES).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
+        <input className="input" placeholder="Buscar por nombre, marca o slug..." value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar producto" />
+        <select className="select" value={catFilter} onChange={(e) => setCatFilter(e.target.value)} aria-label="Filtrar por categoría">
+          <option value="">Todas las categorías</option>
+          {categories.map((c) => (
+            <option key={c} value={c}>
+              {c}
             </option>
           ))}
         </select>
+        <select className="select" value={stockFilter} onChange={(e) => setStockFilter(e.target.value)} aria-label="Filtrar por stock">
+          <option value="">Todo el stock</option>
+          <option value="in">En stock (&gt; 0)</option>
+          <option value="low">Stock bajo (&lt; 3)</option>
+          <option value="out">Agotados (0)</option>
+        </select>
       </div>
+
       {loading ? (
-        <p className="muted">Cargando...</p>
+        <div className="admin-skeletons">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="admin-skeleton-row" />
+          ))}
+        </div>
       ) : list.length === 0 ? (
         <div className="empty">
           <h3>Sin productos</h3>
-          <p>Crea el primero con el botón "Nuevo producto".</p>
+          <p>{rows.length === 0 ? 'Crea el primero con "Nuevo producto".' : "Ningún producto coincide con los filtros."}</p>
         </div>
       ) : (
         <div className="table-wrap">
@@ -377,46 +548,68 @@ export default function ProductsAdmin() {
                 <th>Producto</th>
                 <th>Categoría</th>
                 <th>Precio</th>
-                <th>Stock</th>
-                <th>Estado</th>
+                <th>Stock rápido</th>
+                <th>Visible</th>
                 <th></th>
               </tr>
             </thead>
             <tbody>
-              {list.map((r) => (
-                <tr key={r.id}>
-                  <td>{r.images?.[0] ? <img src={r.images[0]} alt="" /> : null}</td>
-                  <td>
-                    <strong>{r.name}</strong>
-                    <div className="muted" style={{ fontSize: 12 }}>
-                      {r.brand} · {PRODUCT_TYPES[r.type]}
-                      {r.is_featured ? " · Destacado" : ""}
-                    </div>
-                  </td>
-                  <td>{r.category}</td>
-                  <td>{formatPrice(r.price)}</td>
-                  <td>{r.stock}</td>
-                  <td>
-                    <span className={`pill-state ${r.is_active ? "pill-state--on" : "pill-state--off"}`}>{r.is_active ? "Visible" : "Oculto"}</span>
-                  </td>
-                  <td>
-                    <div className="actions">
-                      <button type="button" className="btn btn-outline btn-sm" onClick={() => setEditing(productToForm(r))}>
-                        Editar
+              {list.map((r) => {
+                const isBusy = busyId === r.id;
+                const st = Number(r.stock) || 0;
+                return (
+                  <tr key={r.id} style={{ opacity: isBusy ? 0.65 : 1 }}>
+                    <td>{r.images?.[0] ? <img src={r.images[0]} alt="" /> : <div className="table__placeholder" />}</td>
+                    <td>
+                      <strong>{r.name}</strong>
+                      <div className="muted" style={{ fontSize: 12 }}>
+                        {r.brand} · {PRODUCT_TYPES[r.type]}
+                        {r.is_featured ? " · Destacado" : ""}
+                      </div>
+                    </td>
+                    <td>{r.category}</td>
+                    <td>{formatPrice(r.price)}</td>
+                    <td>
+                      <div className="quick-stock">
+                        <button type="button" aria-label={`Restar stock a ${r.name}`} onClick={() => adjustStock(r, -1)} disabled={isBusy || st <= 0}>
+                          <Minus size={13} />
+                        </button>
+                        <span className={st === 0 ? "stock-zero" : st < 3 ? "stock-low" : ""}>{st}</span>
+                        <button type="button" aria-label={`Sumar stock a ${r.name}`} onClick={() => adjustStock(r, 1)} disabled={isBusy}>
+                          <Plus size={13} />
+                        </button>
+                      </div>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={r.is_active}
+                        aria-label={r.is_active ? `Ocultar ${r.name}` : `Mostrar ${r.name}`}
+                        className={`switch ${r.is_active ? "on" : ""}`}
+                        onClick={() => toggleVisibility(r)}
+                        disabled={isBusy}
+                      >
+                        <span className="switch__thumb" />
+                        <span className="switch__label">{r.is_active ? <Eye size={13} /> : <EyeOff size={13} />}</span>
                       </button>
-                      <button type="button" className="btn btn-outline btn-sm" onClick={() => duplicate(r)}>
-                        Duplicar
-                      </button>
-                      <button type="button" className="btn btn-outline btn-sm" onClick={() => toggle(r)}>
-                        {r.is_active ? "Ocultar" : "Mostrar"}
-                      </button>
-                      <button type="button" className="btn btn-danger btn-sm" onClick={() => remove(r)}>
-                        Eliminar
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td>
+                      <div className="actions">
+                        <button type="button" className="btn btn-outline btn-sm" title="Editar" onClick={() => setEditing(productToForm(r))} disabled={isBusy}>
+                          <Pencil size={13} /> Editar
+                        </button>
+                        <button type="button" className="btn btn-outline btn-sm" title="Duplicar" onClick={() => duplicate(r)} disabled={isBusy}>
+                          <Copy size={13} />
+                        </button>
+                        <button type="button" className="btn btn-danger btn-sm" title="Eliminar" onClick={() => remove(r)} disabled={isBusy}>
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
