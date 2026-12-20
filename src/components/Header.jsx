@@ -1,0 +1,91 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { useCart } from "../context/CartContext";
+import { useStore } from "../context/StoreContext";
+import { CartIcon, CloseIcon, MenuIcon, SearchIcon } from "./Icons";
+import SearchModal from "./SearchModal";
+
+export function AnnouncementBar() {
+  const { settings } = useStore();
+  if (!settings.announcement_text) return null;
+  return (
+    <div className="announcement" role="note">
+      {settings.announcement_text}
+    </div>
+  );
+}
+
+export default function Header() {
+  const { count, openCart } = useCart();
+  const [menu, setMenu] = useState(false);
+  const [search, setSearch] = useState(false);
+  const headerRef = useRef(null);
+  const navRef = useRef(null);
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    setMenu(false);
+    setSearch(false);
+  }, [pathname]);
+
+  // El menú móvil se posiciona justo debajo del header (con o sin barra de anuncios visible).
+  useEffect(() => {
+    if (!menu || !headerRef.current || !navRef.current) return undefined;
+    const place = () => {
+      navRef.current.style.top = `${Math.max(headerRef.current.getBoundingClientRect().bottom, 0)}px`;
+    };
+    place();
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [menu]);
+
+  const linkClass = ({ isActive }) => (isActive ? "active" : undefined);
+
+  return (
+    <>
+      <header className="header" ref={headerRef}>
+        <div className="container header__inner">
+          <button
+            type="button"
+            className="icon-btn menu-toggle"
+            aria-label={menu ? "Cerrar menú" : "Abrir menú"}
+            aria-expanded={menu}
+            onClick={() => setMenu((m) => !m)}
+          >
+            {menu ? <CloseIcon /> : <MenuIcon />}
+          </button>
+          <Link to="/" className="logo" aria-label="IronGain SV, inicio">
+            IRONGAIN <span>SV</span>
+          </Link>
+          <nav className={`nav ${menu ? "open" : ""}`} ref={navRef} aria-label="Principal">
+            <NavLink to="/" end className={linkClass}>
+              Inicio
+            </NavLink>
+            <NavLink to="/suplementos" className={linkClass}>
+              Suplementos
+            </NavLink>
+            <NavLink to="/maquinaria" className={linkClass}>
+              Maquinaria
+            </NavLink>
+            <NavLink to="/gimnasio" className={linkClass}>
+              Nuestro Gimnasio
+            </NavLink>
+          </nav>
+          <div className="header__actions">
+            <button type="button" className="icon-btn" aria-label="Buscar productos" onClick={() => setSearch(true)}>
+              <SearchIcon />
+            </button>
+            <button type="button" className="icon-btn" aria-label={`Abrir carrito, ${count} artículos`} onClick={openCart}>
+              <CartIcon />
+              {count > 0 && <span className="cart-count">{count}</span>}
+            </button>
+          </div>
+        </div>
+      </header>
+      <SearchModal open={search} onClose={() => setSearch(false)} />
+    </>
+  );
+}
