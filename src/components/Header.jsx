@@ -58,7 +58,7 @@ export default function Header() {
             {menu ? <CloseIcon /> : <MenuIcon />}
           </button>
           <Link to="/" className="logo" aria-label="IronGain SV, inicio">
-            IRONGAIN <span>SV</span>
+            <img src="/img/logo.jpeg" alt="IronGain SV" className="logo__img" />
           </Link>
           <nav className={`nav ${menu ? "open" : ""}`} ref={navRef} aria-label="Principal">
             <NavLink to="/" end className={linkClass}>

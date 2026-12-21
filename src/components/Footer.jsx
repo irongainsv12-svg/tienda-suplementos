@@ -14,9 +14,9 @@ export default function Footer() {
     <footer className="footer">
       <div className="container footer__grid">
         <div>
-          <div className="logo">
-            IRONGAIN <span>SV</span>
-          </div>
+          <Link to="/" className="logo logo--footer" aria-label="IronGain SV">
+            <img src="/img/logo.jpeg" alt="IronGain SV" className="logo__img logo__img--footer" />
+          </Link>
           <p className="footer__about">
             Nutrición deportiva y suplementos de calidad. Maquinaria de gimnasio. Envíos a todo El Salvador. Gimnasio en Santa Ana.
           </p>

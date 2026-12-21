@@ -85,7 +85,7 @@ function Login() {
       <form className="login__box" onSubmit={submit} noValidate>
         <div>
           <div className="logo">
-            IRONGAIN <span>SV</span>
+            <img src="/img/logo.jpeg" alt="IronGain SV" className="logo__img logo__img--admin" />
           </div>
           <p className="muted" style={{ marginTop: 8 }}>
             Acceso para administración
@@ -143,9 +143,9 @@ export default function AdminPage() {
 
       <aside className={`admin-sidebar ${sidebarOpen ? "open" : ""}`} aria-label="Menú de administración">
         <div className="admin-sidebar__brand">
-          <div className="logo" style={{ fontSize: 22 }}>
-            IRONGAIN <span>SV</span>
-          </div>
+          <Link to="/" className="logo" aria-label="IronGain SV">
+            <img src="/img/logo.jpeg" alt="IronGain SV" className="logo__img" />
+          </Link>
           <button type="button" className="icon-btn admin-sidebar__close" aria-label="Cerrar menú" onClick={() => setSidebarOpen(false)}>
             <X size={20} />
           </button>
@@ -188,8 +188,8 @@ export default function AdminPage() {
           <button type="button" className="icon-btn" aria-label="Abrir menú" onClick={() => setSidebarOpen(true)}>
             <Menu size={20} />
           </button>
-          <div className="logo" style={{ fontSize: 20 }}>
-            IRONGAIN <span>SV</span>
+          <div className="logo">
+            <img src="/img/logo.jpeg" alt="IronGain SV" className="logo__img logo__img--sm" />
           </div>
           <Link to="/" className="btn btn-outline btn-sm">
             Tienda

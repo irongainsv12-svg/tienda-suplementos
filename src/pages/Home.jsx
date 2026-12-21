@@ -164,8 +164,8 @@ export default function Home() {
       <section className="section section--surface" aria-labelledby="gym-title">
         <div className="container gym-block">
           <div className="gym-block__photos">
-            <img src="/img/gym-1.jpg" alt="Área de pesas del gimnasio IronGain en Santa Ana" loading="lazy" />
-            <img src="/img/gym-2.jpg" alt="Rack de mancuernas del gimnasio" loading="lazy" />
+            <img src="/img/gym3.jpeg" alt="Prensa, mancuernas y logo en pared del gimnasio IronGain en Santa Ana" loading="lazy" className="gym-photo--wall" />
+            <img src="/img/gym1.jpeg" alt="Torre de poleas y máquinas del gimnasio IronGain" loading="lazy" className="gym-photo--cables" />
           </div>
           <div>
             <p className="eyebrow">Gimnasio IronGain</p>

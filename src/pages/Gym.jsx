@@ -8,9 +8,9 @@ import { WhatsAppIcon } from "../components/Icons";
 import { trackEvent } from "../lib/analytics";
 
 const PHOTOS = [
-  { src: "/img/gym-1.jpg", alt: "Zona de peso libre y racks del gimnasio IronGain" },
-  { src: "/img/gym-3.jpg", alt: "Poleas y máquinas de cable" },
-  { src: "/img/gym-2.jpg", alt: "Rack de mancuernas" },
+  { src: "/img/gym3.jpeg", alt: "Prensa, mancuernas y logo en pared del gimnasio IronGain", pos: "center 44%" },
+  { src: "/img/gym1.jpeg", alt: "Torre de poleas y área de máquinas del gimnasio IronGain", pos: "center 52%" },
+  { src: "/img/gym2.jpeg", alt: "Bicicletas de spinning y área de máquinas en IronGain SV", pos: "center 65%" },
 ];
 
 export default function Gym() {
@@ -40,7 +40,7 @@ export default function Gym() {
         <div className="container">
           <div className="gym-gallery">
             {PHOTOS.map((p) => (
-              <img key={p.src} src={p.src} alt={p.alt} loading="lazy" />
+              <img key={p.src} src={p.src} alt={p.alt} loading="lazy" style={{ objectPosition: p.pos }} />
             ))}
           </div>
         </div>

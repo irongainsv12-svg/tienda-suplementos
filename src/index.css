@@ -379,21 +379,21 @@ ul {
   display: flex;
   align-items: center;
   border-bottom: 1px solid var(--line);
-  background: #0a0a0a url("/img/hero.jpg") center/cover no-repeat;
+  background: #0a0a0a url("/img/gym4.jpg") center 46% / cover no-repeat;
   isolation: isolate;
 }
 .hero::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: rgba(10, 10, 10, 0.62);
+  background: rgba(10, 10, 10, 0.28);
   z-index: -1;
 }
 .hero::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(10, 10, 10, 0.92) 0%, rgba(10, 10, 10, 0) 70%);
+  background: linear-gradient(90deg, rgba(10, 10, 10, 0.88) 0%, rgba(10, 10, 10, 0.56) 46%, rgba(10, 10, 10, 0.2) 100%);
   z-index: -1;
 }
 .hero__content {
@@ -2726,5 +2726,44 @@ code {
   }
   .lifter-svg.is-done .lifter__rig {
     transform: translateY(-24px);
+  }
+}
+
+/* ---------- Logo oficial e imágenes reales del gimnasio ---------- */
+.logo__img {
+  display: block;
+  height: 44px;
+  width: auto;
+  object-fit: contain;
+  mix-blend-mode: lighten;
+}
+.logo__img--sm {
+  height: 36px;
+}
+.logo__img--footer {
+  height: 60px;
+}
+.logo__img--admin {
+  height: 58px;
+}
+@media (max-width: 960px) {
+  .logo__img {
+    height: 38px;
+  }
+}
+
+.gym-photo--wall {
+  object-position: center 44%;
+}
+.gym-photo--cables {
+  object-position: center 52%;
+}
+
+@media (max-width: 760px) {
+  .hero {
+    background-position: 28% 44%;
+  }
+  .hero::after {
+    background: linear-gradient(180deg, rgba(10, 10, 10, 0.82) 0%, rgba(10, 10, 10, 0.68) 60%, rgba(10, 10, 10, 0.88) 100%);
   }
 }
