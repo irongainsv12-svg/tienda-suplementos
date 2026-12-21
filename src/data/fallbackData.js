@@ -23,12 +23,12 @@ export const fallbackSettings = {
 };
 
 export const DEFAULT_HOME_CATEGORIES = [
-  { id: "proteinas", category: "Proteínas", label: "Proteínas", to: "/suplementos?categoria=Prote%C3%ADnas", default_img: "/img/tub-white.jpg", product_id: "", visible: true, cls: "cat-tile--wide" },
-  { id: "creatina", category: "Creatina", label: "Creatina", to: "/suplementos?categoria=Creatina", default_img: "/img/jar-green.jpg", product_id: "", visible: true, cls: "" },
-  { id: "pre-entrenos", category: "Pre-entrenos", label: "Pre-entrenos", to: "/suplementos?categoria=Pre-entrenos", default_img: "/img/jar-blue.jpg", product_id: "", visible: true, cls: "" },
-  { id: "aminoacidos", category: "Aminoácidos", label: "Aminoácidos", to: "/suplementos?categoria=Amino%C3%A1cidos", default_img: "/img/jar-red.jpg", product_id: "", visible: true, cls: "cat-tile--wide" },
-  { id: "vitaminas", category: "Vitaminas", label: "Vitaminas", to: "/suplementos?categoria=Vitaminas", default_img: "/img/capsulas.jpg", product_id: "", visible: true, cls: "" },
-  { id: "maquinaria", category: "Maquinaria", label: "Maquinaria", to: "/maquinaria", default_img: "/img/multigym.jpg", product_id: "", visible: true, cls: "cat-tile--wide-d" },
+  { id: "proteinas", category: "Proteínas", label: "Proteínas", section_slug: "", to: "/suplementos?categoria=Prote%C3%ADnas", default_img: "/img/tub-white.jpg", product_id: "", custom_img: "", visible: true, cls: "cat-tile--wide" },
+  { id: "creatina", category: "Creatina", label: "Creatina", section_slug: "", to: "/suplementos?categoria=Creatina", default_img: "/img/jar-green.jpg", product_id: "", custom_img: "", visible: true, cls: "" },
+  { id: "pre-entrenos", category: "Pre-entrenos", label: "Pre-entrenos", section_slug: "", to: "/suplementos?categoria=Pre-entrenos", default_img: "/img/jar-blue.jpg", product_id: "", custom_img: "", visible: true, cls: "" },
+  { id: "aminoacidos", category: "Aminoácidos", label: "Aminoácidos", section_slug: "", to: "/suplementos?categoria=Amino%C3%A1cidos", default_img: "/img/jar-red.jpg", product_id: "", custom_img: "", visible: true, cls: "cat-tile--wide" },
+  { id: "vitaminas", category: "Vitaminas", label: "Vitaminas", section_slug: "", to: "/suplementos?categoria=Vitaminas", default_img: "/img/capsulas.jpg", product_id: "", custom_img: "", visible: true, cls: "" },
+  { id: "maquinaria", category: "Maquinaria", label: "Maquinaria", section_slug: "", to: "/maquinaria", default_img: "/img/multigym.jpg", product_id: "", custom_img: "", visible: true, cls: "cat-tile--wide-d" },
 ];
 
 const d = "2026-01-10T12:00:00Z";

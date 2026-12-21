@@ -3134,3 +3134,32 @@ code {
     grid-column: 1 / -1;
   }
 }
+
+/* ---------- Grilla densa para categorías dinámicas y panel agregar ---------- */
+.cat-grid {
+  grid-auto-flow: dense;
+}
+
+.home-cat-add {
+  padding: 16px;
+  border: 1px solid var(--gold);
+  background: var(--bg);
+  display: grid;
+  gap: 12px;
+}
+.home-cat-add__tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.home-cat-add__row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.home-cat-add__row .input,
+.home-cat-add__row .select {
+  flex: 1;
+  min-width: 220px;
+}

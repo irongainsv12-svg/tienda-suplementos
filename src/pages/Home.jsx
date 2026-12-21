@@ -15,27 +15,40 @@ export default function Home() {
     "Nutrición deportiva y suplementos de calidad. Maquinaria de gimnasio. Envíos a todo El Salvador. Gimnasio en Santa Ana."
   );
 
-  const supplements = products.filter((p) => p.type === "supplement");
   const featured = [...products.filter((p) => p.type === "supplement" && p.is_featured)]
     .sort((a, b) => Number(isInStock(b)) - Number(isInStock(a)))
     .slice(0, 8);
-  const countFor = (name) =>
-    name === "Maquinaria" ? products.filter((p) => p.type === "machine").length : supplements.filter((p) => p.category === name).length;
 
-  const rawCategories =
-    Array.isArray(settings.home_categories) && settings.home_categories.length > 0
-      ? settings.home_categories
-      : DEFAULT_HOME_CATEGORIES;
+  const countFor = (cat) => {
+    const rawSlug =
+      cat.section_slug ||
+      (typeof cat.to === "string" && cat.to.startsWith("/catalogo/") ? cat.to.slice("/catalogo/".length).split("?")[0] : "");
+    if (rawSlug) {
+      return products.filter((p) => {
+        if (p.section_slug) return p.section_slug === rawSlug;
+        if (rawSlug === "suplementos") return p.type === "supplement";
+        if (rawSlug === "maquinaria") return p.type === "machine";
+        return false;
+      }).length;
+    }
+    if (cat.category === "Maquinaria") {
+      return products.filter((p) => p.type === "machine" || p.section_slug === "maquinaria" || p.category === "Maquinaria").length;
+    }
+    return products.filter((p) => p.category === cat.category).length;
+  };
+
+  const rawCategories = Array.isArray(settings.home_categories) ? settings.home_categories : DEFAULT_HOME_CATEGORIES;
 
   const visibleCategories = rawCategories
     .filter((c) => c && c.visible !== false)
     .map((c) => {
       const catName = c.category || c.label || "";
       const assigned = c.product_id ? products.find((p) => p.id === c.product_id) : null;
-      const img = assigned?.images?.[0] || c.default_img || "/img/tub-white.jpg";
+      const img = assigned?.images?.[0] || safeUrl(c.custom_img) || c.default_img || "/img/tub-white.jpg";
       return {
         key: c.id || catName,
         category: catName,
+        section_slug: c.section_slug || "",
         label: c.label || catName,
         to: c.to || `/suplementos?categoria=${encodeURIComponent(catName)}`,
         cls: c.cls || "",
@@ -95,7 +108,7 @@ export default function Home() {
             </div>
             <div className="cat-grid">
               {visibleCategories.map((c) => {
-                const total = countFor(c.category);
+                const total = countFor(c);
                 return (
                   <Link key={c.key} to={c.to} className={`cat-tile ${c.cls}`}>
                     <img src={c.img} alt={c.label} loading="lazy" />
