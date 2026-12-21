@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { Check } from "lucide-react";
 import { useStore } from "../context/StoreContext";
 import { usePageMeta } from "../components/usePageMeta";
 import { formatPrice } from "../lib/format";
@@ -250,17 +251,40 @@ export default function Gym() {
             </div>
           )}
 
+          <div className="plans-included" aria-label="Beneficios incluidos en todos los planes">
+            <span className="plans-included__title">Todos los planes incluyen:</span>
+            <ul>
+              <li>
+                <Check size={15} aria-hidden="true" /> Zona de peso libre y máquinas
+              </li>
+              <li>
+                <Check size={15} aria-hidden="true" /> Área de cardio y spinning
+              </li>
+              <li>
+                <Check size={15} aria-hidden="true" /> Asesoría básica de rutina
+              </li>
+            </ul>
+          </div>
+
           {visiblePlans.length === 0 ? (
             <div className="empty">Pregunta por nuestros planes por WhatsApp.</div>
           ) : (
-            <div className="plans">
+            <div className={`plans ${visiblePlans.length === 1 ? "plans--single" : ""}`}>
               {visiblePlans.map((pl) => {
                 const planFee = resolveEnrollment(pl, generalFee);
+                const groupName = pl.group_name || "General";
+                const requirement =
+                  groupName === "Estudiantes"
+                    ? "Requisito: presentar carnet estudiantil vigente."
+                    : groupName === "Grupal"
+                    ? "Requisito: aplica al inscribirse en grupo de 4 personas."
+                    : "";
+
                 return (
                   <article key={pl.id} className={`plan ${pl.is_featured ? "plan--featured" : ""}`}>
                     <div className="plan__top">
                       <span className="eyebrow" style={{ margin: 0 }}>
-                        {pl.is_featured ? "Más elegido" : pl.group_name || "General"}
+                        {pl.is_featured ? "Más elegido" : groupName}
                       </span>
                       <span className={`plan__fee-tag ${planFee <= 0 ? "is-free" : ""}`}>
                         Inscripción: {enrollmentText(planFee)}
@@ -272,13 +296,7 @@ export default function Gym() {
                       <small>{pl.period}</small>
                     </div>
                     {pl.description && <p className="muted">{pl.description}</p>}
-                    {Array.isArray(pl.features) && pl.features.length > 0 && (
-                      <ul className="bullets">
-                        {pl.features.map((f) => (
-                          <li key={f}>{f}</li>
-                        ))}
-                      </ul>
-                    )}
+                    {requirement && <p className="plan__req">{requirement}</p>}
                     <div className="plan__actions">
                       <button
                         type="button"
@@ -294,7 +312,7 @@ export default function Gym() {
                         rel="noopener noreferrer"
                         onClick={() =>
                           trackEvent("whatsapp_click", {
-                            meta: { source: "gym_plan", group: pl.group_name || "General", plan: pl.name },
+                            meta: { source: "gym_plan", group: groupName, plan: pl.name },
                           })
                         }
                       >
