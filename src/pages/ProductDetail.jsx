@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { ZoomIn, X } from "lucide-react";
 import { useStore } from "../context/StoreContext";
 import { useCart } from "../context/CartContext";
 import Accordion from "../components/Accordion";
 import ProductCard from "../components/ProductCard";
 import { usePageMeta } from "../components/usePageMeta";
+import { useOverlay } from "../components/useOverlay";
 import { formatPrice } from "../lib/format";
 import { WhatsAppIcon } from "../components/Icons";
 import {
@@ -60,6 +62,8 @@ function Detail({ product }) {
   const [variantName, setVariantName] = useState(() => firstAvailableVariant(product)?.name || "");
   const [qty, setQty] = useState(1);
   const [img, setImg] = useState(0);
+  const [zoomOpen, setZoomOpen] = useState(false);
+  useOverlay(zoomOpen, () => setZoomOpen(false));
 
   const variant = variantName ? findVariant(product, variantName) : null;
   const price = variantPrice(product, variant);
@@ -103,12 +107,7 @@ function Detail({ product }) {
         </div>
       </div>
       <div className="container pdp">
-        <div className="gallery">
-          <div className="gallery__main">
-            <img src={images[img] || images[0]} alt={`${product.brand} ${product.name}`} />
-            {!available && <span className="tag tag--out">Agotado</span>}
-            {sale && <span className="tag tag--sale">Oferta</span>}
-          </div>
+        <div className={`gallery ${images.length <= 1 ? "gallery--single" : ""}`}>
           {images.length > 1 && (
             <div className="gallery__thumbs">
               {images.map((src, i) => (
@@ -125,7 +124,36 @@ function Detail({ product }) {
               ))}
             </div>
           )}
+          <div
+            className={`gallery__main ${product.type === "machine" ? "gallery__main--machine" : ""}`}
+            role="button"
+            tabIndex={0}
+            aria-label={`Ampliar imagen de ${product.name}`}
+            onClick={() => setZoomOpen(true)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setZoomOpen(true);
+              }
+            }}
+          >
+            <img src={images[img] || images[0]} alt={`${product.brand} ${product.name}`} />
+            {!available && <span className="tag tag--out">Agotado</span>}
+            {sale && <span className="tag tag--sale">Oferta</span>}
+            <span className="gallery__zoom" aria-hidden="true">
+              <ZoomIn size={16} />
+            </span>
+          </div>
         </div>
+
+        {zoomOpen && (
+          <div className="lightbox" role="dialog" aria-modal="true" aria-label={`Vista ampliada de ${product.name}`} onClick={() => setZoomOpen(false)}>
+            <button type="button" className="icon-btn lightbox__close" aria-label="Cerrar vista ampliada" onClick={() => setZoomOpen(false)}>
+              <X size={24} />
+            </button>
+            <img src={images[img] || images[0]} alt={`${product.brand} ${product.name}`} onClick={(e) => e.stopPropagation()} />
+          </div>
+        )}
 
         <div className="pdp__info">
           <div>
