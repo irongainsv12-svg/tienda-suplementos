@@ -2599,3 +2599,132 @@ code {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Animación del personaje 404 ---------- */
+.lifter-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 10px 0 4px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  overflow: hidden;
+}
+.lifter-stage.is-done {
+  border-color: var(--gold);
+}
+.lifter-svg {
+  width: 180px;
+  height: 142px;
+  display: block;
+}
+.lifter__body,
+.lifter__rig {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.lifter-svg.is-pressing .lifter__rig {
+  animation: ig-press-rig 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.lifter-svg.is-pressing .lifter__body {
+  animation: ig-press-body 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lifter-svg.is-done .lifter__rig {
+  transform: translateY(-24px);
+  animation: ig-press-finish 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.lifter-svg.is-done .lifter__plate {
+  fill: var(--gold-hover);
+  animation: ig-gold-pulse 1.4s ease-in-out infinite;
+}
+
+.rep-float {
+  position: absolute;
+  top: 14px;
+  right: 22px;
+  font-family: var(--font-head);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  pointer-events: none;
+  animation: ig-rep-float 0.65s ease-out forwards;
+}
+
+@keyframes ig-press-rig {
+  0% {
+    transform: translateY(0);
+  }
+  20% {
+    transform: translateY(4px);
+  }
+  58% {
+    transform: translateY(-25px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes ig-press-body {
+  0% {
+    transform: translateY(0) scaleY(1);
+  }
+  20% {
+    transform: translateY(3px) scaleY(0.96);
+  }
+  58% {
+    transform: translateY(-2px) scaleY(1.02);
+  }
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes ig-press-finish {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-24px);
+  }
+}
+
+@keyframes ig-gold-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+@keyframes ig-rep-float {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-22px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lifter-svg.is-pressing .lifter__rig,
+  .lifter-svg.is-pressing .lifter__body,
+  .lifter-svg.is-done .lifter__rig,
+  .lifter-svg.is-done .lifter__plate,
+  .rep-float {
+    animation: none !important;
+  }
+  .lifter-svg.is-done .lifter__rig {
+    transform: translateY(-24px);
+  }
+}
