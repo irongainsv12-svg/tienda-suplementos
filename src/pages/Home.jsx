@@ -2,19 +2,11 @@ import { Link } from "react-router-dom";
 import { useStore } from "../context/StoreContext";
 import ProductCard from "../components/ProductCard";
 import { usePageMeta } from "../components/usePageMeta";
+import { DEFAULT_HOME_CATEGORIES } from "../data/fallbackData";
 import { formatPrice, displayPhone } from "../lib/format";
 import { isInStock, minPrice, parseBullets } from "../lib/products";
 import { safeUrl } from "../lib/sanitize";
 import { waLink } from "../lib/whatsapp";
-
-const CATS = [
-  { name: "Proteínas", img: "/img/tub-white.jpg", to: "/suplementos?categoria=Prote%C3%ADnas", cls: "cat-tile--wide" },
-  { name: "Creatina", img: "/img/jar-green.jpg", to: "/suplementos?categoria=Creatina" },
-  { name: "Pre-entrenos", img: "/img/jar-blue.jpg", to: "/suplementos?categoria=Pre-entrenos" },
-  { name: "Aminoácidos", img: "/img/jar-red.jpg", to: "/suplementos?categoria=Amino%C3%A1cidos", cls: "cat-tile--wide" },
-  { name: "Vitaminas", img: "/img/capsulas.jpg", to: "/suplementos?categoria=Vitaminas" },
-  { name: "Maquinaria", img: "/img/multigym.jpg", to: "/maquinaria", cls: "cat-tile--wide-d" },
-];
 
 export default function Home() {
   const { products, settings, plans, loading } = useStore();
@@ -29,6 +21,27 @@ export default function Home() {
     .slice(0, 8);
   const countFor = (name) =>
     name === "Maquinaria" ? products.filter((p) => p.type === "machine").length : supplements.filter((p) => p.category === name).length;
+
+  const rawCategories =
+    Array.isArray(settings.home_categories) && settings.home_categories.length > 0
+      ? settings.home_categories
+      : DEFAULT_HOME_CATEGORIES;
+
+  const visibleCategories = rawCategories
+    .filter((c) => c && c.visible !== false)
+    .map((c) => {
+      const catName = c.category || c.label || "";
+      const assigned = c.product_id ? products.find((p) => p.id === c.product_id) : null;
+      const img = assigned?.images?.[0] || c.default_img || "/img/tub-white.jpg";
+      return {
+        key: c.id || catName,
+        category: catName,
+        label: c.label || catName,
+        to: c.to || `/suplementos?categoria=${encodeURIComponent(catName)}`,
+        cls: c.cls || "",
+        img,
+      };
+    });
 
   const machine =
     products.find((p) => p.slug === "maquina-4-estaciones-matrix") ||
@@ -71,32 +84,39 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section section--tight" aria-labelledby="cats-title">
-        <div className="container">
-          <div className="section-head">
-            <div>
-              <h2 id="cats-title">Categorías</h2>
-              <p>Encuentra lo que necesitas por objetivo.</p>
+      {visibleCategories.length > 0 && (
+        <section className="section section--tight" aria-labelledby="cats-title">
+          <div className="container">
+            <div className="section-head">
+              <div>
+                <h2 id="cats-title">Categorías</h2>
+                <p>Encuentra lo que necesitas por objetivo.</p>
+              </div>
+            </div>
+            <div className="cat-grid">
+              {visibleCategories.map((c) => {
+                const total = countFor(c.category);
+                return (
+                  <Link key={c.key} to={c.to} className={`cat-tile ${c.cls}`}>
+                    <img src={c.img} alt={c.label} loading="lazy" />
+                    <div>
+                      <div>
+                        <h3>{c.label}</h3>
+                        <small>
+                          {total} {total === 1 ? "producto" : "productos"}
+                        </small>
+                      </div>
+                      <span className="arrow" aria-hidden="true">
+                        →
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </div>
-          <div className="cat-grid">
-            {CATS.map((c) => (
-              <Link key={c.name} to={c.to} className={`cat-tile ${c.cls || ""}`}>
-                <img src={c.img} alt="" loading="lazy" />
-                <div>
-                  <div>
-                    <h3>{c.name}</h3>
-                    <small>{countFor(c.name)} {countFor(c.name) === 1 ? "producto" : "productos"}</small>
-                  </div>
-                  <span className="arrow" aria-hidden="true">
-                    →
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section className="section section--surface" aria-labelledby="feat-title">
         <div className="container">

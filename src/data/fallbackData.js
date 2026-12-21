@@ -15,9 +15,19 @@ export const fallbackSettings = {
   instagram_url: "https://www.instagram.com/iron_gainsv/",
   maps_url: "https://www.google.com/maps/search/?api=1&query=IronGain+SV+Santa+Ana+El+Salvador",
   ga4_id: "",
+  home_categories: null,
   shipping_info:
     "Enviamos a los 14 departamentos de El Salvador. Santa Ana y zonas cercanas: entrega o retiro en tienda. Resto del país: envío por correo o encomienda, el costo se confirma por WhatsApp según destino. Los pedidos se confirman por WhatsApp antes de despachar.",
 };
+
+export const DEFAULT_HOME_CATEGORIES = [
+  { id: "proteinas", category: "Proteínas", label: "Proteínas", to: "/suplementos?categoria=Prote%C3%ADnas", default_img: "/img/tub-white.jpg", product_id: "", visible: true, cls: "cat-tile--wide" },
+  { id: "creatina", category: "Creatina", label: "Creatina", to: "/suplementos?categoria=Creatina", default_img: "/img/jar-green.jpg", product_id: "", visible: true, cls: "" },
+  { id: "pre-entrenos", category: "Pre-entrenos", label: "Pre-entrenos", to: "/suplementos?categoria=Pre-entrenos", default_img: "/img/jar-blue.jpg", product_id: "", visible: true, cls: "" },
+  { id: "aminoacidos", category: "Aminoácidos", label: "Aminoácidos", to: "/suplementos?categoria=Amino%C3%A1cidos", default_img: "/img/jar-red.jpg", product_id: "", visible: true, cls: "cat-tile--wide" },
+  { id: "vitaminas", category: "Vitaminas", label: "Vitaminas", to: "/suplementos?categoria=Vitaminas", default_img: "/img/capsulas.jpg", product_id: "", visible: true, cls: "" },
+  { id: "maquinaria", category: "Maquinaria", label: "Maquinaria", to: "/maquinaria", default_img: "/img/multigym.jpg", product_id: "", visible: true, cls: "cat-tile--wide-d" },
+];
 
 const d = "2026-01-10T12:00:00Z";
 
