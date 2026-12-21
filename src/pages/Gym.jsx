@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { useStore } from "../context/StoreContext";
@@ -15,29 +15,96 @@ const PHOTOS = [
   { src: "/img/gym2.jpeg", alt: "Bicicletas de spinning y área de máquinas en IronGain SV", pos: "center 72%" },
 ];
 
+const GROUP_ORDER = ["General", "Estudiantes", "Grupal"];
+
+function resolveEnrollment(plan, generalFee) {
+  const hasSpecific = plan && plan.enrollment_fee !== null && plan.enrollment_fee !== undefined;
+  const fee = hasSpecific ? Number(plan.enrollment_fee) : Number(generalFee) || 0;
+  return Number.isFinite(fee) && fee > 0 ? fee : 0;
+}
+
+function enrollmentText(fee) {
+  return fee <= 0 ? "Gratis" : formatPrice(fee);
+}
+
 export default function Gym() {
   const { settings, plans } = useStore();
   usePageMeta("Nuestro Gimnasio", "Gimnasio IronGain en Santa Ana, El Salvador. Horarios, ubicación y planes de mensualidad.");
 
+  const generalFee = Number(settings.enrollment_fee) || 0;
+  const enrollmentNote = settings.enrollment_fee_note || "";
+
+  const groups = useMemo(() => {
+    const seen = new Set();
+    const list = [];
+    plans.forEach((p) => {
+      const g = cleanText(p.group_name || "General", 60) || "General";
+      if (!seen.has(g)) {
+        seen.add(g);
+        list.push(g);
+      }
+    });
+    return list.sort((a, b) => {
+      const ia = GROUP_ORDER.indexOf(a);
+      const ib = GROUP_ORDER.indexOf(b);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return a.localeCompare(b, "es");
+    });
+  }, [plans]);
+
+  const [activeGroup, setActiveGroup] = useState("General");
+
+  useEffect(() => {
+    if (groups.length > 0 && !groups.includes(activeGroup)) {
+      setActiveGroup(groups[0]);
+    }
+  }, [groups, activeGroup]);
+
+  const visiblePlans = useMemo(
+    () => plans.filter((p) => (cleanText(p.group_name || "General", 60) || "General") === activeGroup),
+    [plans, activeGroup]
+  );
+
+  const planOptionValue = (p) => `${p.group_name || "General"} — ${p.name}`;
+
   const [form, setForm] = useState({
     name: "",
     phone: "",
-    plan: "Mensualidad",
+    planKey: "",
     schedule: "Mañana (5:00 a.m. - 11:00 a.m.)",
     notes: "",
   });
   const [formError, setFormError] = useState("");
 
+  useEffect(() => {
+    if (!form.planKey && plans.length > 0) {
+      const first = plans.find((p) => p.is_featured) || plans[0];
+      setForm((f) => ({ ...f, planKey: planOptionValue(first) }));
+    }
+  }, [plans, form.planKey]);
+
   const schedule = Array.isArray(settings.schedule) ? settings.schedule : [];
   const maps = safeUrl(settings.maps_url);
-  const enroll = (name) =>
-    waLink(
-      settings.whatsapp_number,
-      name ? `Hola IronGain SV, quiero inscribirme al gimnasio. Plan de interés: ${name}.` : "Hola IronGain SV, quiero información para inscribirme al gimnasio."
-    );
 
-  const onSelectPlan = (planName) => {
-    setForm((f) => ({ ...f, plan: planName }));
+  const enroll = (plan) => {
+    if (!plan) {
+      return waLink(
+        settings.whatsapp_number,
+        `Hola IronGain SV, quiero información para inscribirme al gimnasio. Inscripción: ${enrollmentText(generalFee)}.`
+      );
+    }
+    const g = plan.group_name || "General";
+    const fee = resolveEnrollment(plan, generalFee);
+    return waLink(
+      settings.whatsapp_number,
+      `Hola IronGain SV, quiero inscribirme al gimnasio.\nGrupo: ${g}\nPlan: ${plan.name} (${formatPrice(plan.price)} ${plan.period})\nInscripción: ${enrollmentText(fee)}`
+    );
+  };
+
+  const onSelectPlan = (plan) => {
+    setForm((f) => ({ ...f, planKey: planOptionValue(plan) }));
     const el = document.getElementById("inscripcion");
     if (el) el.scrollIntoView({ behavior: "smooth" });
   };
@@ -46,7 +113,6 @@ export default function Gym() {
     e.preventDefault();
     const name = cleanText(form.name, 80);
     const phone = cleanText(form.phone, 20);
-    const plan = cleanText(form.plan, 60);
     const prefSchedule = cleanText(form.schedule, 60);
     const notes = cleanMultiline(form.notes, 300);
 
@@ -61,18 +127,25 @@ export default function Gym() {
       return;
     }
 
+    const selectedPlan = plans.find((p) => planOptionValue(p) === form.planKey) || null;
+    const groupLabel = selectedPlan?.group_name || "General";
+    const planLabel = selectedPlan ? `${selectedPlan.name} (${formatPrice(selectedPlan.price)} ${selectedPlan.period})` : cleanText(form.planKey, 80) || "Por definir";
+    const fee = resolveEnrollment(selectedPlan, generalFee);
+
     setFormError("");
     const lines = [
       "Hola IronGain SV, quiero inscribirme al gimnasio:",
       "",
       `Nombre: ${name}`,
       ...(phone ? [`Teléfono: ${phone}`] : []),
-      `Plan de interés: ${plan}`,
+      `Grupo: ${groupLabel}`,
+      `Plan de interés: ${planLabel}`,
+      `Inscripción: ${enrollmentText(fee)}`,
       `Horario preferido: ${prefSchedule}`,
       ...(notes ? [`Objetivo / consulta: ${notes}`] : []),
     ];
 
-    trackEvent("whatsapp_click", { meta: { source: "gym_form", plan } });
+    trackEvent("whatsapp_click", { meta: { source: "gym_form", group: groupLabel, plan: selectedPlan?.name || form.planKey } });
     toast.success("Abriendo WhatsApp con tu solicitud de inscripción...");
     window.open(waLink(settings.whatsapp_number, lines.join("\n")), "_blank", "noopener,noreferrer");
   };
@@ -130,7 +203,7 @@ export default function Gym() {
               )}
               <a
                 className="btn btn-wa"
-                href={enroll("")}
+                href={enroll(null)}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => trackEvent("whatsapp_click", { meta: { source: "gym_info" } })}
@@ -144,41 +217,93 @@ export default function Gym() {
 
       <section className="section" aria-labelledby="plans-title">
         <div className="container">
-          <div className="section-head">
+          <div className="section-head" style={{ alignItems: "center" }}>
             <div>
               <h2 id="plans-title">Planes y pases</h2>
               <p>Precios en USD. Inscripción y pago directamente con nosotros por WhatsApp o en el gimnasio.</p>
             </div>
+
+            <div className={`enroll-status ${generalFee <= 0 ? "is-free" : "is-paid"}`} role="status">
+              {generalFee <= 0 ? (
+                <span className="enroll-badge">INSCRIPCIÓN GRATIS</span>
+              ) : (
+                <span className="enroll-badge">Inscripción: {formatPrice(generalFee)}</span>
+              )}
+              {enrollmentNote && <small>{enrollmentNote}</small>}
+            </div>
           </div>
-          {plans.length === 0 ? (
+
+          {groups.length > 1 && (
+            <div className="plan-tabs" role="tablist" aria-label="Categorías de planes">
+              {groups.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeGroup === g}
+                  className={`plan-tab ${activeGroup === g ? "on" : ""}`}
+                  onClick={() => setActiveGroup(g)}
+                >
+                  {g === "General" ? "General (No Estudiantes)" : g}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {visiblePlans.length === 0 ? (
             <div className="empty">Pregunta por nuestros planes por WhatsApp.</div>
           ) : (
             <div className="plans">
-              {plans.map((pl) => (
-                <article key={pl.id} className={`plan ${pl.is_featured ? "plan--featured" : ""}`}>
-                  {pl.is_featured && <span className="eyebrow" style={{ margin: 0 }}>Más elegido</span>}
-                  <h3>{pl.name}</h3>
-                  <div className="plan__price">
-                    {formatPrice(pl.price)}
-                    <small>{pl.period}</small>
-                  </div>
-                  {pl.description && <p className="muted">{pl.description}</p>}
-                  {Array.isArray(pl.features) && pl.features.length > 0 && (
-                    <ul className="bullets">
-                      {pl.features.map((f) => (
-                        <li key={f}>{f}</li>
-                      ))}
-                    </ul>
-                  )}
-                  <button
-                    type="button"
-                    className={`btn ${pl.is_featured ? "btn-primary" : "btn-outline"}`}
-                    onClick={() => onSelectPlan(pl.name)}
-                  >
-                    Elegir este plan
-                  </button>
-                </article>
-              ))}
+              {visiblePlans.map((pl) => {
+                const planFee = resolveEnrollment(pl, generalFee);
+                return (
+                  <article key={pl.id} className={`plan ${pl.is_featured ? "plan--featured" : ""}`}>
+                    <div className="plan__top">
+                      <span className="eyebrow" style={{ margin: 0 }}>
+                        {pl.is_featured ? "Más elegido" : pl.group_name || "General"}
+                      </span>
+                      <span className={`plan__fee-tag ${planFee <= 0 ? "is-free" : ""}`}>
+                        Inscripción: {enrollmentText(planFee)}
+                      </span>
+                    </div>
+                    <h3>{pl.name}</h3>
+                    <div className="plan__price">
+                      {formatPrice(pl.price)}
+                      <small>{pl.period}</small>
+                    </div>
+                    {pl.description && <p className="muted">{pl.description}</p>}
+                    {Array.isArray(pl.features) && pl.features.length > 0 && (
+                      <ul className="bullets">
+                        {pl.features.map((f) => (
+                          <li key={f}>{f}</li>
+                        ))}
+                      </ul>
+                    )}
+                    <div className="plan__actions">
+                      <button
+                        type="button"
+                        className={`btn ${pl.is_featured ? "btn-primary" : "btn-outline"} btn-block`}
+                        onClick={() => onSelectPlan(pl)}
+                      >
+                        Elegir este plan
+                      </button>
+                      <a
+                        className="btn btn-wa btn-block"
+                        href={enroll(pl)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() =>
+                          trackEvent("whatsapp_click", {
+                            meta: { source: "gym_plan", group: pl.group_name || "General", plan: pl.name },
+                          })
+                        }
+                      >
+                        <WhatsAppIcon width="15" height="15" /> Pedir por WhatsApp
+                      </a>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </div>
@@ -192,6 +317,12 @@ export default function Gym() {
             <p className="muted">
               Completa tus datos y envía tu solicitud directo por WhatsApp para coordinar tu primer día, pase o mensualidad sin filas.
             </p>
+            <div className={`enroll-status enroll-status--inline ${generalFee <= 0 ? "is-free" : "is-paid"}`}>
+              <span className="enroll-badge">
+                {generalFee <= 0 ? "INSCRIPCIÓN GRATIS" : `Inscripción: ${formatPrice(generalFee)}`}
+              </span>
+              {enrollmentNote && <small>{enrollmentNote}</small>}
+            </div>
             <ul className="bullets" style={{ marginTop: 18 }}>
               <li>Sin contratos forzosos ni cargos ocultos</li>
               <li>Área de peso libre, máquinas y cardio</li>
@@ -235,14 +366,17 @@ export default function Gym() {
                 <select
                   id="gym-plan"
                   className="select"
-                  value={form.plan}
-                  onChange={(e) => setForm((f) => ({ ...f, plan: e.target.value }))}
+                  value={form.planKey}
+                  onChange={(e) => setForm((f) => ({ ...f, planKey: e.target.value }))}
                 >
-                  {(plans.length ? plans : [{ name: "Pase diario" }, { name: "Semana" }, { name: "Mensualidad" }, { name: "Trimestral" }]).map((pl) => (
-                    <option key={pl.name} value={pl.name}>
-                      {pl.name}
-                    </option>
-                  ))}
+                  {plans.map((pl) => {
+                    const val = planOptionValue(pl);
+                    return (
+                      <option key={pl.id || val} value={val}>
+                        {val} — {formatPrice(pl.price)}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
               <div className="field">
@@ -265,7 +399,7 @@ export default function Gym() {
                   className="textarea"
                   rows={3}
                   maxLength={300}
-                  placeholder="Ej. Quiero empezar el lunes, duda sobre asesoría..."
+                  placeholder="Ej. Quiero empezar el lunes, llevo carnet estudiantil..."
                   value={form.notes}
                   onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
                 />

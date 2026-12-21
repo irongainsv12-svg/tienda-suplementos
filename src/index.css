@@ -2887,3 +2887,109 @@ code {
     justify-content: space-between;
   }
 }
+
+/* ---------- Planes agrupados e inscripción ---------- */
+.enroll-toggle {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.enroll-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: right;
+}
+.enroll-status--inline {
+  align-items: flex-start;
+  text-align: left;
+  margin-top: 16px;
+}
+.enroll-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  font-family: var(--font-head);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: var(--radius);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  background: var(--surface);
+}
+.enroll-status.is-free .enroll-badge {
+  border-color: var(--ok);
+  color: var(--ok);
+  background: rgba(34, 197, 94, 0.08);
+}
+.enroll-status small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.plan-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+.plan-tab {
+  min-height: 40px;
+  padding: 0 18px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  font-family: var(--font-head);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+.plan-tab:hover {
+  color: var(--text);
+  border-color: var(--gold);
+}
+.plan-tab.on {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #000;
+}
+
+.plan__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.plan__fee-tag {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.plan__fee-tag.is-free {
+  color: var(--ok);
+}
+.plan__actions {
+  margin-top: auto;
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+@media (max-width: 760px) {
+  .enroll-status {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
