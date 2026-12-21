@@ -1,16 +1,17 @@
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useStore } from "../context/StoreContext";
 import ProductCard from "../components/ProductCard";
 import { usePageMeta } from "../components/usePageMeta";
 import { isInStock, displayPrice } from "../lib/products";
+import { slugToText } from "../lib/format";
 
-const COPY = {
-  supplement: {
+const FALLBACK_COPY = {
+  suplementos: {
     title: "Suplementos",
     desc: "Proteínas, creatina, pre-entrenos, aminoácidos y vitaminas. Envíos a todo El Salvador.",
   },
-  machine: {
+  maquinaria: {
     title: "Maquinaria",
     desc: "Máquinas y equipo para gimnasio comercial y de casa. Cotiza envío e instalación por WhatsApp.",
   },
@@ -22,11 +23,20 @@ const SORTS = {
   "precio-desc": "Mayor a menor precio",
 };
 
-export default function Catalog({ type }) {
-  const { products, loading } = useStore();
+export default function Catalog({ fallbackSlug = "" }) {
+  const { slug: routeSlug } = useParams();
+  const activeSlug = routeSlug || fallbackSlug || "suplementos";
+
+  const { products, sections, loading } = useStore();
   const [params, setParams] = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);
-  const copy = COPY[type];
+
+  const section = sections.find((s) => s.slug === activeSlug);
+  const fallback = FALLBACK_COPY[activeSlug];
+  const copy = section
+    ? { title: section.name, desc: section.description || "Catálogo disponible en IronGain SV." }
+    : fallback || { title: slugToText(activeSlug), desc: "Explora los productos disponibles en esta sección." };
+
   usePageMeta(copy.title, copy.desc);
 
   const category = params.get("categoria") || "";
@@ -34,12 +44,21 @@ export default function Catalog({ type }) {
   const onlyStock = params.get("stock") === "1";
   const sort = SORTS[params.get("orden")] ? params.get("orden") : "destacados";
 
-  const pool = useMemo(() => products.filter((p) => p.type === type), [products, type]);
+  const pool = useMemo(() => {
+    return products.filter((p) => {
+      if (p.section_slug) return p.section_slug === activeSlug;
+      if (activeSlug === "suplementos") return p.type === "supplement";
+      if (activeSlug === "maquinaria") return p.type === "machine";
+      return false;
+    });
+  }, [products, activeSlug]);
+
   const categories = useMemo(() => {
     const m = new Map();
     pool.forEach((p) => m.set(p.category, (m.get(p.category) || 0) + 1));
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], "es"));
   }, [pool]);
+
   const brandList = useMemo(() => {
     const base = category ? pool.filter((p) => p.category === category) : pool;
     return [...new Set(base.map((p) => p.brand))].sort((a, b) => a.localeCompare(b, "es"));
@@ -87,7 +106,7 @@ export default function Catalog({ type }) {
           <div className="breadcrumb">
             <Link to="/">Inicio</Link> / {copy.title}
           </div>
-          <h1>{category || copy.title}</h1>
+          <h1 style={{ textTransform: "uppercase" }}>{category || copy.title}</h1>
           <p>{copy.desc}</p>
         </div>
       </div>
@@ -111,17 +130,19 @@ export default function Catalog({ type }) {
               </button>
             ))}
           </div>
-          <div className="filter-group">
-            <h3>Marca</h3>
-            <div style={{ display: "grid", gap: 10 }}>
-              {brandList.map((b) => (
-                <label className="check" key={b}>
-                  <input type="checkbox" checked={brands.includes(b)} onChange={() => toggleBrand(b)} />
-                  {b}
-                </label>
-              ))}
+          {brandList.length > 0 && (
+            <div className="filter-group">
+              <h3>Marca</h3>
+              <div style={{ display: "grid", gap: 10 }}>
+                {brandList.map((b) => (
+                  <label className="check" key={b}>
+                    <input type="checkbox" checked={brands.includes(b)} onChange={() => toggleBrand(b)} />
+                    {b}
+                  </label>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
           <div className="filter-group">
             <h3>Disponibilidad</h3>
             <label className="check">
@@ -167,6 +188,14 @@ export default function Catalog({ type }) {
               {Array.from({ length: 6 }).map((_, i) => (
                 <div className="skeleton" key={i} />
               ))}
+            </div>
+          ) : pool.length === 0 ? (
+            <div className="empty">
+              <h3>Sección sin productos aún</h3>
+              <p>Muy pronto agregaremos productos en {copy.title}. Puedes volver al inicio o consultar por WhatsApp.</p>
+              <Link to="/" className="btn btn-primary btn-sm" style={{ marginTop: 16 }}>
+                Volver al inicio
+              </Link>
             </div>
           ) : filtered.length === 0 ? (
             <div className="empty">

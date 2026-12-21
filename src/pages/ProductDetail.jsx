@@ -54,7 +54,7 @@ export default function ProductDetail() {
 }
 
 function Detail({ product }) {
-  const { products, settings } = useStore();
+  const { products, sections, settings } = useStore();
   const { add, openCart } = useCart();
   const variants = getVariants(product);
   const [variantName, setVariantName] = useState(() => firstAvailableVariant(product)?.name || "");
@@ -66,8 +66,9 @@ function Detail({ product }) {
   const stock = variantStock(product, variant);
   const available = variants.length ? stock > 0 : isInStock(product);
   const sale = isOnSale(product, price) && available;
-  const typeLabel = product.type === "machine" ? "Maquinaria" : "Suplementos";
-  const typePath = product.type === "machine" ? "/maquinaria" : "/suplementos";
+  const customSection = product.section_slug ? sections.find((s) => s.slug === product.section_slug) : null;
+  const typeLabel = customSection ? customSection.name : product.type === "machine" ? "Maquinaria" : "Suplementos";
+  const typePath = customSection ? `/catalogo/${customSection.slug}` : product.type === "machine" ? "/maquinaria" : "/suplementos";
   const images = product.images.length ? product.images : ["/img/tub-black.jpg"];
   const qtyMax = Math.max(1, Math.min(stock || 1, 99));
   const safeQty = Math.min(qty, qtyMax);

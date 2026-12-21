@@ -3043,3 +3043,23 @@ code {
   grid-template-columns: minmax(0, 420px);
   justify-content: center;
 }
+
+/* ---------- Editor clave-valor de especificaciones ---------- */
+.specs-kv-list {
+  display: grid;
+  gap: 8px;
+}
+.specs-kv-row {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr auto;
+  gap: 8px;
+  align-items: center;
+}
+@media (max-width: 640px) {
+  .specs-kv-row {
+    grid-template-columns: 1fr auto;
+  }
+  .specs-kv-row input:first-child {
+    grid-column: 1 / -1;
+  }
+}

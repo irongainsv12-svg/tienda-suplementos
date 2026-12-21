@@ -73,12 +73,20 @@ export function specsToText(specs) {
     .join("\n");
 }
 
+export function specsToRows(specs) {
+  return Object.entries(specs && typeof specs === "object" ? specs : {}).map(([key, value]) => ({
+    key: String(key),
+    value: String(value ?? ""),
+  }));
+}
+
 export function emptyProductForm() {
   return {
     id: null,
     name: "",
     brand: "",
     type: "supplement",
+    section_slug: "",
     category: "",
     slug: "",
     price: "",
@@ -87,7 +95,7 @@ export function emptyProductForm() {
     is_featured: false,
     is_active: true,
     description: "",
-    specsText: "",
+    specsRows: [],
     variantsText: "",
     images: [],
   };
@@ -99,6 +107,7 @@ export function productToForm(p) {
     name: p.name || "",
     brand: p.brand || "",
     type: p.type || "supplement",
+    section_slug: p.section_slug || (p.type === "machine" ? "maquinaria" : "suplementos"),
     category: p.category || "",
     slug: p.slug || "",
     price: String(p.price ?? ""),
@@ -107,7 +116,7 @@ export function productToForm(p) {
     is_featured: !!p.is_featured,
     is_active: p.is_active !== false,
     description: p.description || "",
-    specsText: specsToText(p.specs),
+    specsRows: specsToRows(p.specs),
     variantsText: variantsToText(p.variants),
     images: Array.isArray(p.images) ? p.images : [],
   };
@@ -122,7 +131,9 @@ export function validateProductForm(f) {
   if (!name) errors.push("El nombre es obligatorio.");
   if (!brand) errors.push("La marca es obligatoria.");
   if (!category) errors.push("La categoría es obligatoria.");
-  if (!PRODUCT_TYPES[f.type]) errors.push("Tipo de producto inválido.");
+
+  const section_slug = slugify(f.section_slug || "").slice(0, 60) || null;
+  const resolvedType = section_slug === "maquinaria" ? "machine" : PRODUCT_TYPES[f.type] ? f.type : "supplement";
 
   const slug = slugify(f.slug || name);
   if (!slug || !SLUG_RE.test(slug)) errors.push("El slug no es válido.");
@@ -139,8 +150,14 @@ export function validateProductForm(f) {
   if (stock === null) errors.push("Stock inválido.");
 
   const variants = parseVariants(f.variantsText);
-  const specs = parseSpecs(f.specsText);
-  errors.push(...variants.errors, ...specs.errors);
+  errors.push(...variants.errors);
+
+  const specsObj = {};
+  (Array.isArray(f.specsRows) ? f.specsRows : []).forEach((row) => {
+    const k = cleanText(row?.key, 60);
+    const v = cleanText(row?.value, 200);
+    if (k && v) specsObj[k] = v;
+  });
 
   const images = (f.images || []).map(safeUrl).filter(Boolean).slice(0, 10);
 
@@ -149,7 +166,8 @@ export function validateProductForm(f) {
     payload: {
       name,
       brand,
-      type: f.type,
+      type: resolvedType,
+      section_slug,
       category,
       slug,
       price: price ?? 0,
@@ -158,7 +176,7 @@ export function validateProductForm(f) {
       is_featured: !!f.is_featured,
       is_active: !!f.is_active,
       description: cleanMultiline(f.description, 4000),
-      specs: specs.value,
+      specs: specsObj,
       variants: variants.value,
       images,
     },

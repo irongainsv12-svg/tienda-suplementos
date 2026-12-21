@@ -17,11 +17,16 @@ export function AnnouncementBar() {
 
 export default function Header() {
   const { count, openCart } = useCart();
+  const { sections } = useStore();
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
   const headerRef = useRef(null);
   const navRef = useRef(null);
   const { pathname } = useLocation();
+
+  const navSections = (Array.isArray(sections) ? sections : [])
+    .filter((s) => s && s.is_active !== false && s.show_in_nav !== false)
+    .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
 
   useEffect(() => {
     setMenu(false);
@@ -64,12 +69,11 @@ export default function Header() {
             <NavLink to="/" end className={linkClass}>
               Inicio
             </NavLink>
-            <NavLink to="/suplementos" className={linkClass}>
-              Suplementos
-            </NavLink>
-            <NavLink to="/maquinaria" className={linkClass}>
-              Maquinaria
-            </NavLink>
+            {navSections.map((sec) => (
+              <NavLink key={sec.id || sec.slug} to={`/catalogo/${sec.slug}`} className={linkClass}>
+                {sec.name}
+              </NavLink>
+            ))}
             <NavLink to="/gimnasio" className={linkClass}>
               Nuestro Gimnasio
             </NavLink>

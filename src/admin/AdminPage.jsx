@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BarChart3, Package, Dumbbell, Settings, LayoutGrid, LogOut, ExternalLink, Menu, X } from "lucide-react";
+import { BarChart3, Package, Dumbbell, Settings, LayoutGrid, Layers, LogOut, ExternalLink, Menu, X } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { isValidEmail } from "../lib/sanitize";
 import AnalyticsAdmin from "./AnalyticsAdmin";
@@ -8,9 +8,11 @@ import ProductsAdmin from "./ProductsAdmin";
 import PlansAdmin from "./PlansAdmin";
 import SettingsAdmin from "./SettingsAdmin";
 import HomeCategoriesAdmin from "./HomeCategoriesAdmin";
+import SectionsAdmin from "./SectionsAdmin";
 
 const NAV_ITEMS = [
   { id: "analytics", label: "Resumen / Analíticas", icon: BarChart3 },
+  { id: "sections", label: "Secciones del catálogo", icon: Layers },
   { id: "products", label: "Productos", icon: Package },
   { id: "home", label: "Página principal", icon: LayoutGrid },
   { id: "plans", label: "Planes del Gym", icon: Dumbbell },
@@ -200,6 +202,7 @@ export default function AdminPage() {
 
         <main className="admin__main">
           {tab === "analytics" && <AnalyticsAdmin onGoProducts={() => selectTab("products")} />}
+          {tab === "sections" && <SectionsAdmin />}
           {tab === "products" && <ProductsAdmin />}
           {tab === "home" && <HomeCategoriesAdmin />}
           {tab === "plans" && <PlansAdmin />}

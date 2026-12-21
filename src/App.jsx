@@ -22,8 +22,9 @@ export default function App() {
       />
       <Route element={<Layout />}>
         <Route index element={<Home />} />
-        <Route path="suplementos" element={<Catalog type="supplement" />} />
-        <Route path="maquinaria" element={<Catalog type="machine" />} />
+        <Route path="catalogo/:slug" element={<Catalog />} />
+        <Route path="suplementos" element={<Catalog fallbackSlug="suplementos" />} />
+        <Route path="maquinaria" element={<Catalog fallbackSlug="maquinaria" />} />
         <Route path="producto/:slug" element={<ProductDetail />} />
         <Route path="gimnasio" element={<Gym />} />
         <Route path="*" element={<NotFound />} />

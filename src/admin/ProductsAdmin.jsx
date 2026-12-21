@@ -182,7 +182,51 @@ function ImageManager({ images, onChange }) {
   );
 }
 
-function ProductForm({ initial, brands, categories, onCancel, onSaved }) {
+function SpecsEditor({ rows, onChange }) {
+  const addRow = () => onChange([...rows, { key: "", value: "" }]);
+  const updateRow = (idx, patch) => onChange(rows.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
+  const removeRow = (idx) => onChange(rows.filter((_, i) => i !== idx));
+
+  return (
+    <div className="field full">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+        <label style={{ margin: 0 }}>Especificaciones / atributos (clave - valor)</label>
+        <button type="button" className="btn btn-outline btn-sm" onClick={addRow}>
+          <Plus size={14} /> Agregar atributo
+        </button>
+      </div>
+      {rows.length === 0 ? (
+        <small className="muted">Opcional: agrega datos según la sección (ej. Talla: M, L · Material: Cuero · Porciones: 30).</small>
+      ) : (
+        <div className="specs-kv-list">
+          {rows.map((r, idx) => (
+            <div key={idx} className="specs-kv-row">
+              <input
+                className="input"
+                maxLength={60}
+                placeholder="Clave (ej. Talla, Material)"
+                value={r.key}
+                onChange={(e) => updateRow(idx, { key: e.target.value })}
+              />
+              <input
+                className="input"
+                maxLength={200}
+                placeholder="Valor (ej. M, L / Cuero)"
+                value={r.value}
+                onChange={(e) => updateRow(idx, { value: e.target.value })}
+              />
+              <button type="button" className="btn btn-danger btn-sm" aria-label="Quitar atributo" onClick={() => removeRow(idx)}>
+                <Trash2 size={13} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ProductForm({ initial, brands, categories, sections, onCancel, onSaved }) {
   const [f, setF] = useState(initial);
   const [slugTouched, setSlugTouched] = useState(!!initial.id);
   const [errors, setErrors] = useState([]);
@@ -258,11 +302,24 @@ function ProductForm({ initial, brands, categories, onCancel, onSaved }) {
         />
 
         <div className="field">
-          <label htmlFor="pf-type">Tipo</label>
-          <select id="pf-type" className="input" value={f.type} onChange={set("type")}>
-            {Object.entries(PRODUCT_TYPES).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
+          <label htmlFor="pf-section">Sección del catálogo</label>
+          <select
+            id="pf-section"
+            className="input"
+            value={f.section_slug}
+            onChange={(e) => {
+              const sec = e.target.value;
+              setF((s) => ({
+                ...s,
+                section_slug: sec,
+                type: sec === "maquinaria" ? "machine" : "supplement",
+              }));
+            }}
+          >
+            <option value="">Por defecto ({PRODUCT_TYPES[f.type] || "Suplemento"})</option>
+            {sections.map((s) => (
+              <option key={s.id || s.slug} value={s.slug}>
+                {s.name} (/catalogo/{s.slug})
               </option>
             ))}
           </select>
@@ -332,30 +389,19 @@ function ProductForm({ initial, brands, categories, onCancel, onSaved }) {
           <textarea id="pf-desc" className="textarea" rows={5} maxLength={4000} value={f.description} onChange={set("description")} />
           <small>Las líneas que empiezan con &quot;- &quot; se muestran como lista de beneficios.</small>
         </div>
-        <div className="field">
+        <div className="field full">
           <label htmlFor="pf-variants">Variantes (una por línea)</label>
           <textarea
             id="pf-variants"
             className="textarea"
-            rows={5}
+            rows={4}
             value={f.variantsText}
             onChange={set("variantsText")}
             placeholder={"Blue Raspberry | 39.99 | 8\nFruit Punch | 39.99 | 0"}
           />
           <small>Formato: Nombre | precio | stock. Precio y stock son opcionales.</small>
         </div>
-        <div className="field">
-          <label htmlFor="pf-specs">Especificaciones (una por línea)</label>
-          <textarea
-            id="pf-specs"
-            className="textarea"
-            rows={5}
-            value={f.specsText}
-            onChange={set("specsText")}
-            placeholder={"Estaciones: 4\nGrupos musculares: Pecho, espalda, piernas\nDimensiones: 220 x 180 x 210 cm"}
-          />
-          <small>Formato: Clave: Valor.</small>
-        </div>
+        <SpecsEditor rows={f.specsRows} onChange={(specsRows) => setF((s) => ({ ...s, specsRows }))} />
         <div className="field full">
           <label>Imágenes</label>
           <ImageManager images={f.images} onChange={(images) => setF((s) => ({ ...s, images }))} />
@@ -382,6 +428,7 @@ function ProductForm({ initial, brands, categories, onCancel, onSaved }) {
 export default function ProductsAdmin() {
   const { products: fallbackList, reload } = useStore();
   const [rows, setRows] = useState([]);
+  const [sections, setSections] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -391,9 +438,13 @@ export default function ProductsAdmin() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error: err } = await supabase.from("products").select("*").order("created_at", { ascending: false });
-    if (err) toast.error(`Error cargando productos: ${err.message}`);
-    else setRows(data || []);
+    const [prodRes, secRes] = await Promise.all([
+      supabase.from("products").select("*").order("created_at", { ascending: false }),
+      supabase.from("catalog_sections").select("id,slug,name,sort_order").order("sort_order", { ascending: true }),
+    ]);
+    if (prodRes.error) toast.error(`Error cargando productos: ${prodRes.error.message}`);
+    else setRows(prodRes.data || []);
+    if (!secRes.error && secRes.data) setSections(secRes.data);
     setLoading(false);
   }, []);
 
@@ -487,6 +538,7 @@ export default function ProductsAdmin() {
         initial={editing}
         brands={brands}
         categories={categories}
+        sections={sections}
         onCancel={() => setEditing(null)}
         onSaved={() => {
           setEditing(null);
