@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useStore } from "../context/StoreContext";
-import { cleanText, cleanMultiline, safeUrl } from "../lib/sanitize";
+import { cleanText, cleanMultiline, safeUrl, toNumber } from "../lib/sanitize";
 
 const GA4_RE = /^G-[A-Z0-9]{6,15}$/;
 
@@ -49,6 +49,8 @@ export default function SettingsAdmin() {
       instagram_url: settings.instagram_url || "",
       maps_url: settings.maps_url || "",
       ga4_id: settings.ga4_id || "",
+      outside_santa_ana_fee: String(settings.outside_santa_ana_fee ?? 0),
+      shipping_note: settings.shipping_note ?? "Envíos fuera de Santa Ana tienen un costo adicional fijo.",
       shipping_info: settings.shipping_info || "",
     });
   }, [settings]);
@@ -71,6 +73,8 @@ export default function SettingsAdmin() {
     if (f.maps_url.trim() && (!maps || !/^https:\/\//.test(maps))) errs.push("El enlace de Google Maps debe empezar con https://");
     const ga4 = cleanText(f.ga4_id, 20).toUpperCase();
     if (ga4 && !GA4_RE.test(ga4)) errs.push("ID de Google Analytics 4 inválido (formato: G-XXXXXXXXXX).");
+    const outsideFee = toNumber(f.outside_santa_ana_fee, { min: 0, max: 10000 });
+    if (outsideFee === null) errs.push("El recargo de envío fuera de Santa Ana es inválido.");
     const address = cleanText(f.address, 200);
     if (!address) errs.push("La dirección es obligatoria.");
     if (errs.length) {
@@ -89,12 +93,17 @@ export default function SettingsAdmin() {
       instagram_url: insta,
       maps_url: maps,
       ga4_id: ga4,
+      outside_santa_ana_fee: outsideFee,
+      shipping_note: cleanText(f.shipping_note, 240),
       shipping_info: cleanMultiline(f.shipping_info, 1000),
     });
     setBusy(false);
     if (error) {
-      toast.error(`Error al guardar: ${error.message}`);
-      return setErrors([`Error al guardar: ${error.message}`]);
+      const msg = error.message?.includes("outside_santa_ana_fee")
+        ? "Falta ejecutar supabase/shipping_settings.sql en el SQL Editor de Supabase."
+        : `Error al guardar: ${error.message}`;
+      toast.error(msg);
+      return setErrors([msg]);
     }
     toast.success("Configuración guardada.");
     reload();
@@ -147,8 +156,22 @@ export default function SettingsAdmin() {
           <input id="st-ga4" className="input" maxLength={20} placeholder="G-XXXXXXXXXX" value={f.ga4_id} onChange={set("ga4_id")} />
           <small>Al guardarlo aquí se activa automáticamente en la tienda pública (requiere haber ejecutado supabase/analytics.sql).</small>
         </div>
+
+        <div className="field full" style={{ borderTop: "1px solid var(--line)", paddingTop: 18, marginTop: 6 }}>
+          <h3 style={{ fontSize: 18, color: "var(--gold)" }}>Envíos y recargo fuera de Santa Ana</h3>
+        </div>
+        <div className="field">
+          <label htmlFor="st-fee">Costo fijo fuera de Santa Ana (USD)</label>
+          <input id="st-fee" className="input" inputMode="decimal" value={f.outside_santa_ana_fee} onChange={set("outside_santa_ana_fee")} placeholder="0.00" />
+          <small>Pon 0 para no cobrar recargo fijo automático.</small>
+        </div>
+        <div className="field">
+          <label htmlFor="st-snote">Nota de envío (opcional)</label>
+          <input id="st-snote" className="input" maxLength={240} value={f.shipping_note} onChange={set("shipping_note")} placeholder="Envíos fuera de Santa Ana tienen un costo adicional fijo." />
+        </div>
+
         <div className="field full">
-          <label htmlFor="st-ship">Información de envíos</label>
+          <label htmlFor="st-ship">Información de envíos (acordeón de producto)</label>
           <textarea id="st-ship" className="textarea" rows={4} maxLength={1000} value={f.shipping_info} onChange={set("shipping_info")} />
         </div>
       </div>

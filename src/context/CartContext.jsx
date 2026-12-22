@@ -33,7 +33,16 @@ export function CartProvider({ children }) {
   });
   const [meta, setMeta] = useState(() => {
     const m = readJSON(META_KEY, {});
-    return { note: cleanMultiline(m.note, 300), city: cleanText(m.city, 80) };
+    const validCoords =
+      m.coords && typeof m.coords.lat === "number" && typeof m.coords.lng === "number"
+        ? { lat: m.coords.lat, lng: m.coords.lng }
+        : null;
+    return {
+      department: cleanText(m.department ?? m.city ?? "", 80),
+      address: cleanText(m.address ?? "", 200),
+      coords: validCoords,
+      note: cleanMultiline(m.note, 300),
+    };
   });
   const [open, setOpen] = useState(false);
   const [toast, setToast] = useState(null);
@@ -122,8 +131,10 @@ export function CartProvider({ children }) {
   const updateMeta = useCallback(
     (patch) =>
       setMeta((m) => ({
+        department: patch.department !== undefined ? String(patch.department).slice(0, 80) : m.department,
+        address: patch.address !== undefined ? String(patch.address).slice(0, 200) : m.address,
+        coords: patch.coords !== undefined ? patch.coords : m.coords,
         note: patch.note !== undefined ? String(patch.note).slice(0, 300) : m.note,
-        city: patch.city !== undefined ? String(patch.city).slice(0, 80) : m.city,
       })),
     []
   );

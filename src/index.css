@@ -3163,3 +3163,85 @@ code {
   flex: 1;
   min-width: 220px;
 }
+
+/* ---------- Checkout de carrito y geolocalización ---------- */
+.drawer__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.drawer__scroll .drawer__body {
+  flex: 0 0 auto;
+  overflow-y: visible;
+}
+.drawer__scroll .drawer__foot {
+  margin-top: auto;
+}
+
+.select.is-invalid {
+  border-color: var(--bad);
+}
+.field-err {
+  color: #fca5a5;
+  font-size: 12px;
+}
+
+.geo-box {
+  display: grid;
+  gap: 6px;
+}
+.geo-box__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.geo-box__saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.geo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--gold);
+  text-decoration: underline;
+}
+.geo-clear {
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  color: var(--muted);
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius);
+}
+.geo-clear:hover {
+  color: var(--bad);
+  border-color: var(--bad);
+}
+
+.cart-summary {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.cart-summary__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.cart-summary__row span.is-free {
+  color: var(--ok);
+  font-weight: 500;
+}
