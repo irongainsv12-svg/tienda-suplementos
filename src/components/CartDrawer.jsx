@@ -81,15 +81,19 @@ export default function CartDrawer() {
       },
       (err) => {
         setLocBusy(false);
-        if (err.code === 1) {
-          setLocError("No se otorgó permiso de ubicación. Escribe tu dirección o punto de referencia.");
-        } else if (err.code === 3) {
-          setLocError("Se agotó el tiempo buscando tu ubicación. Intenta de nuevo o escríbela arriba.");
+        if (err.code === err.PERMISSION_DENIED || err.code === 1) {
+          setLocError(
+            "Permiso de ubicación bloqueado. Actívalo en el icono del navegador junto a la URL (o en ajustes de tu celular) e intenta de nuevo, o escribe tu dirección."
+          );
+        } else if (err.code === err.POSITION_UNAVAILABLE || err.code === 2) {
+          setLocError("Ubicación no disponible en este momento (señal GPS/red débil). Intenta de nuevo o escribe tu dirección arriba.");
+        } else if (err.code === err.TIMEOUT || err.code === 3) {
+          setLocError("Se agotó el tiempo de espera (10 s) buscando tu ubicación. Intenta de nuevo o escribe tu dirección arriba.");
         } else {
           setLocError("No pudimos obtener tu ubicación en este momento. Escribe tu dirección arriba.");
         }
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
   };
 
