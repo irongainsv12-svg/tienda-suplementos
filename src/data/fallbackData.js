@@ -18,6 +18,8 @@ export const fallbackSettings = {
   home_categories: null,
   enrollment_fee: 0,
   enrollment_fee_note: "Pago único para nuevos socios",
+  outside_santa_ana_fee: 0,
+  shipping_note: "Envíos fuera de Santa Ana tienen un costo adicional fijo.",
   shipping_info:
     "Enviamos a los 14 departamentos de El Salvador. Santa Ana y zonas cercanas: entrega o retiro en tienda. Resto del país: envío por correo o encomienda, el costo se confirma por WhatsApp según destino. Los pedidos se confirman por WhatsApp antes de despachar.",
 };
