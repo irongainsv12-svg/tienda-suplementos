@@ -14,10 +14,11 @@ import {
   Area,
   Legend,
 } from "recharts";
-import { Eye, Users, MessageCircle, AlertTriangle, RefreshCw } from "lucide-react";
+import { Eye, Users, MessageCircle, AlertTriangle, RefreshCw, MapPin } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useStore } from "../context/StoreContext";
 import { getLocalEvents } from "../lib/analytics";
+import { getLocalVisitorLocations } from "../lib/locations";
 
 const COLORS = {
   gold: "#C9A227",
@@ -49,6 +50,7 @@ function shortDay(key) {
 export default function AnalyticsAdmin({ onGoProducts }) {
   const { products } = useStore();
   const [events, setEvents] = useState([]);
+  const [locations, setLocations] = useState([]);
   const [allProducts, setAllProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [tableMissing, setTableMissing] = useState(false);
@@ -57,9 +59,10 @@ export default function AnalyticsAdmin({ onGoProducts }) {
     setLoading(true);
     const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
-    const [evRes, prodRes] = await Promise.all([
+    const [evRes, prodRes, locRes] = await Promise.all([
       supabase.from("analytics_events").select("*").gte("created_at", since).order("created_at", { ascending: false }).limit(2000),
       supabase.from("products").select("id,name,brand,stock,is_active").order("stock", { ascending: true }),
+      supabase.from("visitor_locations").select("department,source,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(2000),
     ]);
 
     if (evRes.error) {
@@ -75,6 +78,12 @@ export default function AnalyticsAdmin({ onGoProducts }) {
       setAllProducts(prodRes.data);
     } else {
       setAllProducts(products);
+    }
+
+    if (!locRes.error && locRes.data) {
+      setLocations(locRes.data);
+    } else {
+      setLocations(getLocalVisitorLocations());
     }
     setLoading(false);
   }, [products]);
@@ -327,6 +336,43 @@ export default function AnalyticsAdmin({ onGoProducts }) {
                 </li>
               ))}
             </ul>
+          )}
+        </div>
+
+        <div className="chart-card chart-card--full">
+          <div className="chart-card__head">
+            <h3 style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              <MapPin size={16} style={{ color: "var(--gold)" }} /> Visitas por departamento
+            </h3>
+            <span className="muted">{locations.length} ubicaciones registradas (30 días)</span>
+          </div>
+          {locations.length === 0 ? (
+            <div className="chart-empty">Aún no hay ubicaciones registradas por clientes.</div>
+          ) : (
+            (() => {
+              const counts = new Map();
+              locations.forEach((l) => {
+                const d = l.department || "Otro";
+                counts.set(d, (counts.get(d) || 0) + 1);
+              });
+              const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+              const max = sorted[0]?.[1] || 1;
+              return (
+                <ul className="dept-stats-list">
+                  {sorted.map(([deptName, qty]) => (
+                    <li key={deptName}>
+                      <div className="dept-stats-list__top">
+                        <strong>{deptName}</strong>
+                        <span>{qty}</span>
+                      </div>
+                      <div className="dept-stats-list__bar">
+                        <div style={{ width: `${Math.round((qty / max) * 100)}%` }} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              );
+            })()
           )}
         </div>
       </div>

@@ -3245,3 +3245,121 @@ code {
   color: var(--ok);
   font-weight: 500;
 }
+
+/* ---------- Modal de ubicación estilo Walmart y Analíticas por departamento ---------- */
+.loc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  max-width: 140px;
+  white-space: nowrap;
+}
+.loc-pill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.loc-pill svg {
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.loc-pill:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+@media (max-width: 520px) {
+  .loc-pill {
+    padding: 0 8px;
+    max-width: 108px;
+    font-size: 11px;
+  }
+}
+
+.loc-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  z-index: 105;
+  background: var(--surface);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  animation: fade 0.16s ease-out;
+}
+.loc-modal__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.loc-modal__head h2 {
+  font-size: 20px;
+}
+.loc-modal__body {
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+}
+.loc-modal__divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.loc-modal__divider::before,
+.loc-modal__divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.loc-modal__form {
+  display: grid;
+  gap: 12px;
+}
+
+.chart-card--full {
+  grid-column: 1 / -1;
+}
+.dept-stats-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px 20px;
+}
+.dept-stats-list li {
+  display: grid;
+  gap: 6px;
+}
+.dept-stats-list__top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13.5px;
+}
+.dept-stats-list__top span {
+  font-family: var(--font-head);
+  color: var(--gold);
+  font-weight: 600;
+}
+.dept-stats-list__bar {
+  height: 6px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.dept-stats-list__bar div {
+  height: 100%;
+  background: var(--gold);
+}

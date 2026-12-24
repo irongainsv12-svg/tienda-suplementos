@@ -6,30 +6,19 @@ import { useStore } from "../context/StoreContext";
 import { formatPrice } from "../lib/format";
 import { cartMessage, waLink } from "../lib/whatsapp";
 import { cleanText, cleanMultiline } from "../lib/sanitize";
+import {
+  DEPARTAMENTOS,
+  calculateCartShipping,
+  geolocationErrorMessage,
+  reverseGeocodeDepartment,
+} from "../lib/locations";
 import { CloseIcon, WhatsAppIcon } from "./Icons";
 import { useOverlay } from "./useOverlay";
 import { trackEvent } from "../lib/analytics";
 
-const DEPARTAMENTOS = [
-  "Ahuachapán",
-  "Cabañas",
-  "Chalatenango",
-  "Cuscatlán",
-  "La Libertad",
-  "La Paz",
-  "La Unión",
-  "Morazán",
-  "San Miguel",
-  "San Salvador",
-  "San Vicente",
-  "Santa Ana",
-  "Sonsonate",
-  "Usulután",
-];
-
 export default function CartDrawer() {
   const { lines, count, subtotal, meta, updateMeta, setQty, remove, clear, open, closeCart } = useCart();
-  const { settings } = useStore();
+  const { settings, selectUserDepartment } = useStore();
   const deptRef = useRef(null);
   const [locBusy, setLocBusy] = useState(false);
   const [locError, setLocError] = useState("");
@@ -42,7 +31,7 @@ export default function CartDrawer() {
   const valid = lines.filter((l) => !l.unavailable);
   const dept = DEPARTAMENTOS.includes(meta.department) ? meta.department : "";
   const outsideFee = Math.max(0, Number(settings.outside_santa_ana_fee) || 0);
-  const shippingFee = dept && dept !== "Santa Ana" && outsideFee > 0 ? outsideFee : 0;
+  const { shippingFee } = calculateCartShipping(valid, dept, outsideFee);
   const total = subtotal + shippingFee;
 
   const canSend = valid.length > 0 && !!dept;
@@ -70,26 +59,24 @@ export default function CartDrawer() {
     }
     setLocBusy(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      async (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        updateMeta({ coords: { lat, lng } });
+
+        const detected = await reverseGeocodeDepartment(lat, lng);
         setLocBusy(false);
-        updateMeta({
-          coords: {
-            lat: Number(pos.coords.latitude.toFixed(6)),
-            lng: Number(pos.coords.longitude.toFixed(6)),
-          },
-        });
+        if (detected) {
+          setDeptError(false);
+          updateMeta({ department: detected });
+          selectUserDepartment(detected, "gps");
+        }
       },
       (err) => {
         setLocBusy(false);
-        if (err.code === 1) {
-          setLocError("No se otorgó permiso de ubicación. Escribe tu dirección o punto de referencia.");
-        } else if (err.code === 3) {
-          setLocError("Se agotó el tiempo buscando tu ubicación. Intenta de nuevo o escríbela arriba.");
-        } else {
-          setLocError("No pudimos obtener tu ubicación en este momento. Escribe tu dirección arriba.");
-        }
+        setLocError(geolocationErrorMessage(err));
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
   };
 
@@ -133,6 +120,11 @@ export default function CartDrawer() {
                       {l.product.brand}
                       {l.variant ? ` · ${l.variant}` : ""}
                     </div>
+                    {dept && dept !== "Santa Ana" && l.product.shipping_fee_outside != null && (
+                      <div className="line__meta" style={{ color: "var(--gold)" }}>
+                        Envío específico: {formatPrice(l.product.shipping_fee_outside)} c/u
+                      </div>
+                    )}
                     {l.unavailable && <div className="line__warn">Agotado. No se incluye en el pedido.</div>}
                     <div className="line__row">
                       <div className="qty qty--sm">
@@ -165,8 +157,10 @@ export default function CartDrawer() {
                   className={`select ${deptError && !dept ? "is-invalid" : ""}`}
                   value={dept}
                   onChange={(e) => {
+                    const val = e.target.value;
                     setDeptError(false);
-                    updateMeta({ department: e.target.value });
+                    updateMeta({ department: val });
+                    if (val) selectUserDepartment(val, "manual");
                   }}
                   required
                 >
@@ -238,17 +232,17 @@ export default function CartDrawer() {
                 </div>
                 {dept && (
                   <div className="cart-summary__row">
-                    <span>{dept === "Santa Ana" ? "Envío (Santa Ana)" : outsideFee > 0 ? "Envío fuera de Santa Ana" : "Envío"}</span>
+                    <span>{dept === "Santa Ana" ? "Envío (Santa Ana)" : shippingFee > 0 ? "Envío fuera de Santa Ana" : "Envío"}</span>
                     <span className={dept === "Santa Ana" ? "is-free" : ""}>
                       {dept === "Santa Ana"
-                        ? "$0.00 · Retiro o entrega local"
-                        : outsideFee > 0
+                        ? "$0.00 (Retiro o entrega local)"
+                        : shippingFee > 0
                         ? formatPrice(shippingFee)
                         : "Por confirmar"}
                     </span>
                   </div>
                 )}
-                {dept && dept !== "Santa Ana" && outsideFee > 0 && settings.shipping_note && (
+                {dept && dept !== "Santa Ana" && shippingFee > 0 && settings.shipping_note && (
                   <small className="muted">{settings.shipping_note}</small>
                 )}
                 <div className="subtotal" style={{ marginTop: 4 }}>
@@ -263,11 +257,17 @@ export default function CartDrawer() {
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() =>
+                  onClick={() => {
+                    trackEvent("begin_whatsapp_checkout", {
+                      department: dept,
+                      shipping_fee: shippingFee,
+                      value: total,
+                      currency: "USD",
+                    });
                     trackEvent("whatsapp_click", {
                       meta: { source: "cart", count, subtotal, shippingFee, total, department: dept },
-                    })
-                  }
+                    });
+                  }}
                 >
                   <WhatsAppIcon width="18" height="18" /> Enviar pedido por WhatsApp
                 </a>

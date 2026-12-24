@@ -372,11 +372,23 @@ function ProductForm({ initial, brands, categories, sections, onCancel, onSaved 
           <input id="pf-compare" className="input" inputMode="decimal" value={f.compare_at_price} onChange={set("compare_at_price")} />
         </div>
         <div className="field">
+          <label htmlFor="pf-ship">Envío fuera de Santa Ana (USD, opcional)</label>
+          <input
+            id="pf-ship"
+            className="input"
+            inputMode="decimal"
+            value={f.shipping_fee_outside}
+            onChange={set("shipping_fee_outside")}
+            placeholder="Vacío = usar tarifa general"
+          />
+          <small>Útil para maquinaria pesada; si lo dejas vacío aplica la tarifa general.</small>
+        </div>
+        <div className="field">
           <label htmlFor="pf-stock">Stock general</label>
           <input id="pf-stock" className="input" inputMode="numeric" value={f.stock} onChange={set("stock")} />
           <small>Se usa cuando el producto no tiene variantes o una variante no define su propio stock.</small>
         </div>
-        <div style={{ display: "grid", gap: 12, alignContent: "end" }}>
+        <div className="field full" style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
           <label className="check">
             <input type="checkbox" checked={f.is_featured} onChange={set("is_featured")} /> Destacado (aparece en Más vendidos)
           </label>

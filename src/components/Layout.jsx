@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import Header, { AnnouncementBar } from "./Header";
 import Footer from "./Footer";
 import CartDrawer from "./CartDrawer";
+import LocationModal from "./LocationModal";
 import { ConnectionErrorPanel } from "./ErrorBoundary";
 import { useCart } from "../context/CartContext";
 import { useStore } from "../context/StoreContext";
@@ -21,7 +22,8 @@ function ScrollToTop() {
 function Ga4Loader() {
   const { settings } = useStore();
   useEffect(() => {
-    if (settings?.ga4_id) initGA4(settings.ga4_id);
+    const id = settings?.ga4_id || import.meta.env.VITE_GA_MEASUREMENT_ID;
+    if (id) initGA4(id);
   }, [settings?.ga4_id]);
   return null;
 }
@@ -85,6 +87,7 @@ export default function Layout() {
       </main>
       <Footer />
       <CartDrawer />
+      <LocationModal />
       <Toast />
     </>
   );
