@@ -157,7 +157,10 @@ export function CartProvider({ children }) {
       remove,
       clear,
       open,
-      openCart: () => setOpen(true),
+      openCart: () => {
+        setOpen(true);
+        trackEvent("open_cart", { item_count: count, subtotal });
+      },
       closeCart: () => setOpen(false),
       toast,
       dismissToast: () => setToast(null),

@@ -257,11 +257,17 @@ export default function CartDrawer() {
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() =>
+                  onClick={() => {
+                    trackEvent("begin_whatsapp_checkout", {
+                      department: dept,
+                      shipping_fee: shippingFee,
+                      value: total,
+                      currency: "USD",
+                    });
                     trackEvent("whatsapp_click", {
                       meta: { source: "cart", count, subtotal, shippingFee, total, department: dept },
-                    })
-                  }
+                    });
+                  }}
                 >
                   <WhatsAppIcon width="18" height="18" /> Enviar pedido por WhatsApp
                 </a>

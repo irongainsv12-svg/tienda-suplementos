@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { fallbackProducts, fallbackPlans, fallbackSettings } from "../data/fallbackData";
 import { DEPARTAMENTOS, logVisitorLocation } from "../lib/locations";
+import { trackEvent } from "../lib/analytics";
 
 const StoreContext = createContext(null);
 const DEPT_KEY = "irongain_user_dept_v1";
@@ -67,7 +68,10 @@ export function StoreProvider({ children }) {
     } catch {
       /* noop */
     }
-    if (log) logVisitorLocation(valid, source);
+    if (log) {
+      logVisitorLocation(valid, source);
+      trackEvent("select_department", { department: valid, source });
+    }
   }, []);
 
   const closeLocationModal = useCallback(() => {

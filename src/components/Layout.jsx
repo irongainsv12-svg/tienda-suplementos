@@ -22,7 +22,8 @@ function ScrollToTop() {
 function Ga4Loader() {
   const { settings } = useStore();
   useEffect(() => {
-    if (settings?.ga4_id) initGA4(settings.ga4_id);
+    const id = settings?.ga4_id || import.meta.env.VITE_GA_MEASUREMENT_ID;
+    if (id) initGA4(id);
   }, [settings?.ga4_id]);
   return null;
 }

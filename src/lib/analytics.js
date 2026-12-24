@@ -5,6 +5,7 @@ const SESSION_KEY = "irongain_sid_v1";
 const SEEN_KEY = "irongain_seen_v1";
 const LOCAL_EVENTS_KEY = "irongain_local_events_v1";
 const GA4_RE = /^G-[A-Z0-9]{6,15}$/;
+const SUPABASE_EVENT_TYPES = new Set(["page_view", "product_view", "add_to_cart", "whatsapp_click"]);
 
 function getSessionInfo() {
   try {
@@ -60,7 +61,8 @@ export function getLocalEvents() {
 }
 
 export function initGA4(ga4Id) {
-  const id = String(ga4Id || "").trim().toUpperCase();
+  const envId = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env.VITE_GA_MEASUREMENT_ID : "";
+  const id = String(ga4Id || envId || "").trim().toUpperCase();
   if (!GA4_RE.test(id) || typeof document === "undefined") return;
   if (document.getElementById("ig-ga4-script")) return;
 
@@ -71,21 +73,48 @@ export function initGA4(ga4Id) {
   document.head.appendChild(s);
 
   window.dataLayer = window.dataLayer || [];
-  window.gtag = function gtag() {
-    window.dataLayer.push(arguments);
-  };
+  if (typeof window.gtag !== "function") {
+    window.gtag = function gtag() {
+      window.dataLayer.push(arguments);
+    };
+  }
   window.gtag("js", new Date());
   window.gtag("config", id, { send_page_view: false });
 }
 
-export async function trackEvent(eventType, { path, product, meta = {} } = {}) {
-  const currentPath = cleanText(path || (typeof window !== "undefined" ? window.location.pathname : "/"), 200) || "/";
+export async function trackEvent(eventName, params = {}) {
+  const currentPath = cleanText(params?.path || (typeof window !== "undefined" ? window.location.pathname : "/"), 200) || "/";
   // No contaminar métricas públicas con rutas internas del panel /admin
   if (currentPath.startsWith("/admin")) return;
 
+  const { product, meta, ...restParams } = params && typeof params === "object" ? params : {};
+  const dataLayerParams = {
+    ...restParams,
+    ...(meta && typeof meta === "object" ? meta : {}),
+    page_path: currentPath,
+    ...(product?.id ? { item_id: cleanText(String(product.id), 80) } : {}),
+    ...(product?.name
+      ? { item_name: cleanText(`${product.brand ? product.brand + " " : ""}${product.name}`, 160) }
+      : {}),
+  };
+
+  if (typeof window !== "undefined") {
+    try {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ event: eventName, ...dataLayerParams });
+      if (typeof window.gtag === "function") {
+        window.gtag("event", eventName, dataLayerParams);
+      }
+    } catch {
+      /* noop */
+    }
+  }
+
+  if (!SUPABASE_EVENT_TYPES.has(eventName)) return;
+
   const { session_id, is_returning } = getSessionInfo();
   const payload = {
-    event_type: eventType,
+    event_type: eventName,
     session_id,
     is_returning,
     path: currentPath,
@@ -94,18 +123,6 @@ export async function trackEvent(eventType, { path, product, meta = {} } = {}) {
     product_name: product?.name ? cleanText(`${product.brand ? product.brand + " " : ""}${product.name}`, 160) : null,
     meta: meta && typeof meta === "object" ? meta : {},
   };
-
-  if (typeof window !== "undefined" && typeof window.gtag === "function") {
-    try {
-      window.gtag("event", eventType, {
-        page_path: payload.path,
-        item_id: payload.product_id || undefined,
-        item_name: payload.product_name || undefined,
-      });
-    } catch {
-      /* noop */
-    }
-  }
 
   saveLocalEvent(payload);
 
