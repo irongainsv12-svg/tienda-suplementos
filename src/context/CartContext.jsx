@@ -21,7 +21,7 @@ function readJSON(key, fallback) {
 }
 
 export function CartProvider({ children }) {
-  const { products } = useStore();
+  const { products, userDepartment } = useStore();
   // Guardamos solo referencias (id, variante, cantidad): precios y stock se leen siempre del catálogo vigente.
   const [items, setItems] = useState(() => {
     const saved = readJSON(KEY, []);
@@ -38,12 +38,18 @@ export function CartProvider({ children }) {
         ? { lat: m.coords.lat, lng: m.coords.lng }
         : null;
     return {
-      department: cleanText(m.department ?? m.city ?? "", 80),
+      department: cleanText(m.department ?? m.city ?? userDepartment ?? "", 80),
       address: cleanText(m.address ?? "", 200),
       coords: validCoords,
       note: cleanMultiline(m.note, 300),
     };
   });
+
+  useEffect(() => {
+    if (userDepartment) {
+      setMeta((m) => (m.department === userDepartment ? m : { ...m, department: userDepartment }));
+    }
+  }, [userDepartment]);
   const [open, setOpen] = useState(false);
   const [toast, setToast] = useState(null);
 

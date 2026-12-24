@@ -91,6 +91,7 @@ export function emptyProductForm() {
     slug: "",
     price: "",
     compare_at_price: "",
+    shipping_fee_outside: "",
     stock: "0",
     is_featured: false,
     is_active: true,
@@ -112,6 +113,7 @@ export function productToForm(p) {
     slug: p.slug || "",
     price: String(p.price ?? ""),
     compare_at_price: p.compare_at_price == null ? "" : String(p.compare_at_price),
+    shipping_fee_outside: p.shipping_fee_outside == null ? "" : String(p.shipping_fee_outside),
     stock: String(p.stock ?? 0),
     is_featured: !!p.is_featured,
     is_active: p.is_active !== false,
@@ -146,6 +148,11 @@ export function validateProductForm(f) {
     if (compare === null) errors.push("Precio anterior inválido.");
     else if (price !== null && compare <= price) errors.push("El precio anterior debe ser mayor al precio actual (o déjalo vacío).");
   }
+  let shipping_fee_outside = null;
+  if (String(f.shipping_fee_outside ?? "").trim() !== "") {
+    shipping_fee_outside = toNumber(f.shipping_fee_outside, { min: 0, max: 100000 });
+    if (shipping_fee_outside === null) errors.push("El costo de envío fuera de Santa Ana es inválido.");
+  }
   const stock = toInt(f.stock, { min: 0, max: 100000 });
   if (stock === null) errors.push("Stock inválido.");
 
@@ -172,6 +179,7 @@ export function validateProductForm(f) {
       slug,
       price: price ?? 0,
       compare_at_price: compare,
+      shipping_fee_outside,
       stock: stock ?? 0,
       is_featured: !!f.is_featured,
       is_active: !!f.is_active,

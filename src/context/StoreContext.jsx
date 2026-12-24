@@ -1,14 +1,30 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { fallbackProducts, fallbackPlans, fallbackSettings } from "../data/fallbackData";
+import { DEPARTAMENTOS, logVisitorLocation } from "../lib/locations";
 
 const StoreContext = createContext(null);
+const DEPT_KEY = "irongain_user_dept_v1";
+const DISMISS_KEY = "irongain_loc_dismissed_v1";
+
+function readSavedDept() {
+  try {
+    const v = localStorage.getItem(DEPT_KEY) || "";
+    return DEPARTAMENTOS.includes(v) ? v : "";
+  } catch {
+    return "";
+  }
+}
 
 function normalizeProduct(p) {
   return {
     ...p,
     price: Number(p.price) || 0,
     compare_at_price: p.compare_at_price === null || p.compare_at_price === undefined ? null : Number(p.compare_at_price),
+    shipping_fee_outside:
+      p.shipping_fee_outside === null || p.shipping_fee_outside === undefined || p.shipping_fee_outside === ""
+        ? null
+        : Number(p.shipping_fee_outside),
     stock: Number(p.stock) || 0,
     section_slug: p.section_slug || "",
     specs: p.specs && typeof p.specs === "object" && !Array.isArray(p.specs) ? p.specs : {},
@@ -25,6 +41,43 @@ export function StoreProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [usingFallback, setUsingFallback] = useState(!isSupabaseConfigured);
   const [connectionError, setConnectionError] = useState(false);
+
+  const [userDepartment, setUserDepartmentState] = useState(readSavedDept);
+  const [locationModalOpen, setLocationModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (userDepartment) return;
+    if (typeof window === "undefined") return;
+    if (window.location.pathname.startsWith("/admin")) return;
+    try {
+      if (sessionStorage.getItem(DISMISS_KEY) === "1") return;
+    } catch {
+      /* noop */
+    }
+    const t = setTimeout(() => setLocationModalOpen(true), 450);
+    return () => clearTimeout(t);
+  }, [userDepartment]);
+
+  const selectUserDepartment = useCallback((dept, source = "manual", { log = true } = {}) => {
+    const valid = DEPARTAMENTOS.includes(dept) ? dept : "";
+    if (!valid) return;
+    setUserDepartmentState(valid);
+    try {
+      localStorage.setItem(DEPT_KEY, valid);
+    } catch {
+      /* noop */
+    }
+    if (log) logVisitorLocation(valid, source);
+  }, []);
+
+  const closeLocationModal = useCallback(() => {
+    setLocationModalOpen(false);
+    try {
+      sessionStorage.setItem(DISMISS_KEY, "1");
+    } catch {
+      /* noop */
+    }
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -50,7 +103,6 @@ export function StoreProvider({ children }) {
       if (st.error) throw st.error;
       setProducts((prod.data || []).map(normalizeProduct));
       setPlans(pl.data || []);
-      // Si catalog_sections aún no existe en SQL, no rompe la tienda
       setSections(!sec.error && Array.isArray(sec.data) ? sec.data : []);
       setSettings(st.data ? { ...fallbackSettings, ...st.data } : fallbackSettings);
       setUsingFallback(false);
@@ -73,8 +125,35 @@ export function StoreProvider({ children }) {
   }, [load]);
 
   const value = useMemo(
-    () => ({ products, plans, sections, settings, loading, usingFallback, connectionError, reload: load }),
-    [products, plans, sections, settings, loading, usingFallback, connectionError, load]
+    () => ({
+      products,
+      plans,
+      sections,
+      settings,
+      loading,
+      usingFallback,
+      connectionError,
+      reload: load,
+      userDepartment,
+      selectUserDepartment,
+      locationModalOpen,
+      openLocationModal: () => setLocationModalOpen(true),
+      closeLocationModal,
+    }),
+    [
+      products,
+      plans,
+      sections,
+      settings,
+      loading,
+      usingFallback,
+      connectionError,
+      load,
+      userDepartment,
+      selectUserDepartment,
+      locationModalOpen,
+      closeLocationModal,
+    ]
   );
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

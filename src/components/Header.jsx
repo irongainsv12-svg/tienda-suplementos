@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
+import { MapPin } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useStore } from "../context/StoreContext";
 import { CartIcon, CloseIcon, MenuIcon, SearchIcon } from "./Icons";
@@ -17,7 +18,7 @@ export function AnnouncementBar() {
 
 export default function Header() {
   const { count, openCart } = useCart();
-  const { sections } = useStore();
+  const { sections, userDepartment, openLocationModal } = useStore();
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
   const headerRef = useRef(null);
@@ -79,6 +80,16 @@ export default function Header() {
             </NavLink>
           </nav>
           <div className="header__actions">
+            <button
+              type="button"
+              className="loc-pill"
+              onClick={openLocationModal}
+              aria-label={userDepartment ? `Ubicación de entrega: ${userDepartment}. Cambiar` : "Elegir ubicación de entrega"}
+              title="Cambiar departamento de entrega"
+            >
+              <MapPin size={14} aria-hidden="true" />
+              <span>{userDepartment || "Ubicación"}</span>
+            </button>
             <button type="button" className="icon-btn" aria-label="Buscar productos" onClick={() => setSearch(true)}>
               <SearchIcon />
             </button>

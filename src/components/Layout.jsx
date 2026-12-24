@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import Header, { AnnouncementBar } from "./Header";
 import Footer from "./Footer";
 import CartDrawer from "./CartDrawer";
+import LocationModal from "./LocationModal";
 import { ConnectionErrorPanel } from "./ErrorBoundary";
 import { useCart } from "../context/CartContext";
 import { useStore } from "../context/StoreContext";
@@ -85,6 +86,7 @@ export default function Layout() {
       </main>
       <Footer />
       <CartDrawer />
+      <LocationModal />
       <Toast />
     </>
   );
