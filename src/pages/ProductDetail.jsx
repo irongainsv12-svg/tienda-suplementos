@@ -56,7 +56,7 @@ export default function ProductDetail() {
 }
 
 function Detail({ product }) {
-  const { products, sections, settings } = useStore();
+  const { products, sections, settings, userDepartment } = useStore();
   const { add, openCart } = useCart();
   const variants = getVariants(product);
   const [variantName, setVariantName] = useState(() => firstAvailableVariant(product)?.name || "");
@@ -66,10 +66,10 @@ function Detail({ product }) {
   useOverlay(zoomOpen, () => setZoomOpen(false));
 
   const variant = variantName ? findVariant(product, variantName) : null;
-  const price = variantPrice(product, variant);
+  const price = variantPrice(product, variant, userDepartment);
   const stock = variantStock(product, variant);
   const available = variants.length ? stock > 0 : isInStock(product);
-  const sale = isOnSale(product, price) && available;
+  const sale = isOnSale(product, price, userDepartment) && available;
   const customSection = product.section_slug ? sections.find((s) => s.slug === product.section_slug) : null;
   const typeLabel = customSection ? customSection.name : product.type === "machine" ? "Maquinaria" : "Suplementos";
   const typePath = customSection ? `/catalogo/${customSection.slug}` : product.type === "machine" ? "/maquinaria" : "/suplementos";

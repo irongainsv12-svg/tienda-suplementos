@@ -90,6 +90,7 @@ export function emptyProductForm() {
     category: "",
     slug: "",
     price: "",
+    price_outside: "",
     compare_at_price: "",
     shipping_fee_outside: "",
     stock: "0",
@@ -112,6 +113,7 @@ export function productToForm(p) {
     category: p.category || "",
     slug: p.slug || "",
     price: String(p.price ?? ""),
+    price_outside: p.price_outside == null ? "" : String(p.price_outside),
     compare_at_price: p.compare_at_price == null ? "" : String(p.compare_at_price),
     shipping_fee_outside: p.shipping_fee_outside == null ? "" : String(p.shipping_fee_outside),
     stock: String(p.stock ?? 0),
@@ -141,7 +143,12 @@ export function validateProductForm(f) {
   if (!slug || !SLUG_RE.test(slug)) errors.push("El slug no es válido.");
 
   const price = toNumber(f.price, { min: 0, max: 1_000_000 });
-  if (price === null || String(f.price).trim() === "") errors.push("Precio inválido.");
+  if (price === null || String(f.price).trim() === "") errors.push("Precio Santa Ana inválido.");
+  let price_outside = null;
+  if (String(f.price_outside ?? "").trim() !== "") {
+    price_outside = toNumber(f.price_outside, { min: 0, max: 1_000_000 });
+    if (price_outside === null) errors.push("Precio Departamental inválido.");
+  }
   let compare = null;
   if (String(f.compare_at_price).trim() !== "") {
     compare = toNumber(f.compare_at_price, { min: 0, max: 1_000_000 });
@@ -178,6 +185,7 @@ export function validateProductForm(f) {
       category,
       slug,
       price: price ?? 0,
+      price_outside,
       compare_at_price: compare,
       shipping_fee_outside,
       stock: stock ?? 0,

@@ -13,7 +13,7 @@ const norm = (s) =>
     .toLowerCase();
 
 export default function SearchModal({ open, onClose }) {
-  const { products } = useStore();
+  const { products, userDepartment } = useStore();
   const [q, setQ] = useState("");
   const inputRef = useRef(null);
   useOverlay(open, onClose);
@@ -69,7 +69,7 @@ export default function SearchModal({ open, onClose }) {
                   {isInStock(p) ? "En stock" : "Agotado"}
                 </span>
               </div>
-              <strong className="line__price">{formatPrice(minPrice(p))}</strong>
+              <strong className="line__price">{formatPrice(minPrice(p, userDepartment))}</strong>
             </Link>
           ))}
         </div>

@@ -21,6 +21,10 @@ function normalizeProduct(p) {
   return {
     ...p,
     price: Number(p.price) || 0,
+    price_outside:
+      p.price_outside === null || p.price_outside === undefined || p.price_outside === ""
+        ? null
+        : Number(p.price_outside),
     compare_at_price: p.compare_at_price === null || p.compare_at_price === undefined ? null : Number(p.compare_at_price),
     shipping_fee_outside:
       p.shipping_fee_outside === null || p.shipping_fee_outside === undefined || p.shipping_fee_outside === ""

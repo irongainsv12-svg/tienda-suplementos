@@ -39,7 +39,7 @@ export function CartProvider({ children }) {
         : null;
     return {
       department: cleanText(m.department ?? m.city ?? userDepartment ?? "", 80),
-      address: cleanText(m.address ?? "", 200),
+      address: cleanMultiline(m.address ?? "", 300),
       coords: validCoords,
       note: cleanMultiline(m.note, 300),
     };
@@ -75,6 +75,8 @@ export function CartProvider({ children }) {
     return () => clearTimeout(t);
   }, [toast]);
 
+  const activeDept = meta.department || userDepartment || "";
+
   const lines = useMemo(() => {
     const out = [];
     items.forEach((it) => {
@@ -88,14 +90,14 @@ export function CartProvider({ children }) {
         product,
         variant: it.variant,
         qty: it.qty,
-        price: variantPrice(product, variantObj),
+        price: variantPrice(product, variantObj, activeDept),
         stock,
         image: productImage(product),
         unavailable: stock <= 0,
       });
     });
     return out;
-  }, [items, products]);
+  }, [items, products, activeDept]);
 
   const count = lines.reduce((s, l) => s + l.qty, 0);
   const subtotal = lines.reduce((s, l) => (l.unavailable ? s : s + l.price * l.qty), 0);
@@ -138,7 +140,7 @@ export function CartProvider({ children }) {
     (patch) =>
       setMeta((m) => ({
         department: patch.department !== undefined ? String(patch.department).slice(0, 80) : m.department,
-        address: patch.address !== undefined ? String(patch.address).slice(0, 200) : m.address,
+        address: patch.address !== undefined ? String(patch.address).slice(0, 300) : m.address,
         coords: patch.coords !== undefined ? patch.coords : m.coords,
         note: patch.note !== undefined ? String(patch.note).slice(0, 300) : m.note,
       })),

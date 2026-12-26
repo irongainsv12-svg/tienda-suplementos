@@ -12,9 +12,26 @@ export function variantStock(product, variant) {
   return Number(product.stock) || 0;
 }
 
-export function variantPrice(product, variant) {
+export function effectiveBasePrice(product, department = "") {
+  const base = Number(product?.price) || 0;
+  if (!department || department === "Santa Ana") return base;
+  const out = product?.price_outside;
+  if (out !== null && out !== undefined && out !== "" && Number.isFinite(Number(out)) && Number(out) >= 0) {
+    return Number(out);
+  }
+  return base;
+}
+
+export function variantPrice(product, variant, department = "") {
+  const base = effectiveBasePrice(product, department);
   const p = variant && variant.price !== undefined && variant.price !== null && variant.price !== "" ? Number(variant.price) : null;
-  return p !== null && Number.isFinite(p) && p >= 0 ? p : Number(product.price) || 0;
+  if (p !== null && Number.isFinite(p) && p >= 0) {
+    if (department && department !== "Santa Ana" && product?.price_outside != null && p === (Number(product?.price) || 0)) {
+      return base;
+    }
+    return p;
+  }
+  return base;
 }
 
 export function findVariant(product, name) {
@@ -33,28 +50,30 @@ export function firstAvailableVariant(product) {
   return vs.find((v) => variantStock(product, v) > 0) || vs[0] || null;
 }
 
-export function minPrice(product) {
+export function minPrice(product, department = "") {
   const vs = getVariants(product);
-  if (!vs.length) return Number(product.price) || 0;
-  return Math.min(...vs.map((v) => variantPrice(product, v)));
+  if (!vs.length) return effectiveBasePrice(product, department);
+  return Math.min(...vs.map((v) => variantPrice(product, v, department)));
 }
 
 // Precio que se muestra por defecto en la tarjeta (primera variante disponible).
-export function displayPrice(product) {
-  return variantPrice(product, firstAvailableVariant(product));
+export function displayPrice(product, department = "") {
+  return variantPrice(product, firstAvailableVariant(product), department);
 }
 
-export function hasPriceRange(product) {
+export function hasPriceRange(product, department = "") {
   const vs = getVariants(product);
   if (vs.length < 2) return false;
-  const prices = vs.map((v) => variantPrice(product, v));
+  const prices = vs.map((v) => variantPrice(product, v, department));
   return Math.min(...prices) !== Math.max(...prices);
 }
 
 // El precio tachado solo aplica al precio base del producto (no a variantes con otro precio).
-export function isOnSale(product, price = Number(product.price)) {
+export function isOnSale(product, price, department = "") {
+  const base = effectiveBasePrice(product, department);
+  const actual = price === undefined ? base : Number(price);
   const c = Number(product.compare_at_price);
-  return Number.isFinite(c) && c > Number(product.price) && Number(price) === Number(product.price);
+  return Number.isFinite(c) && c > base && actual === base;
 }
 
 export function productImage(product, i = 0) {

@@ -163,7 +163,7 @@ export default function SettingsAdmin() {
         <div className="field">
           <label htmlFor="st-fee">Costo fijo fuera de Santa Ana (USD)</label>
           <input id="st-fee" className="input" inputMode="decimal" value={f.outside_santa_ana_fee} onChange={set("outside_santa_ana_fee")} placeholder="0.00" />
-          <small>Pon 0 para no cobrar recargo fijo automático.</small>
+          <small>Por defecto $0.00 (Envío gratis). Pon un monto mayor a 0 si deseas cobrar tarifa general.</small>
         </div>
         <div className="field">
           <label htmlFor="st-snote">Nota de envío (opcional)</label>

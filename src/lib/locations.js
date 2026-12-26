@@ -36,47 +36,10 @@ export function normalizeDepartment(raw) {
   }) || "";
 }
 
-export function geolocationErrorMessage(err) {
-  if (!err) return "No pudimos obtener tu ubicación en este momento. Elige tu departamento abajo.";
-  if (err.code === err.PERMISSION_DENIED || err.code === 1) {
-    return "Permiso de ubicación bloqueado. Actívalo en el icono del navegador junto a la URL (o en ajustes de tu celular) e intenta de nuevo, o selecciona tu departamento abajo.";
-  }
-  if (err.code === err.POSITION_UNAVAILABLE || err.code === 2) {
-    return "Ubicación no disponible en este momento (señal GPS o red débil). Selecciona tu departamento abajo.";
-  }
-  if (err.code === err.TIMEOUT || err.code === 3) {
-    return "Se agotó el tiempo de espera (10 s) buscando tu ubicación. Intenta de nuevo o elige tu departamento abajo.";
-  }
-  return "No pudimos obtener tu ubicación en este momento. Elige tu departamento abajo.";
-}
-
-export async function reverseGeocodeDepartment(lat, lng) {
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return "";
-  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => ctrl.abort(), 6500) : null;
-  try {
-    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&accept-language=es`;
-    const res = await fetch(url, { signal: ctrl?.signal });
-    if (!res.ok) return "";
-    const data = await res.json();
-    const addr = data?.address || {};
-    const candidates = [addr.state, addr.region, addr.county, addr.city, addr.town, addr.state_district];
-    for (const c of candidates) {
-      const match = normalizeDepartment(c);
-      if (match) return match;
-    }
-    return "";
-  } catch {
-    return "";
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-}
-
 export async function logVisitorLocation(department, source = "manual") {
   const dept = normalizeDepartment(department) || cleanText(department, 80);
   if (!dept) return;
-  const src = source === "gps" || source === "geo_ip" ? source : "manual";
+  const src = source === "manual" ? "manual" : "manual";
 
   try {
     const raw = localStorage.getItem(LOCAL_LOCS_KEY);

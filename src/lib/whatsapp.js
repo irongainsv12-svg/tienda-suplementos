@@ -33,8 +33,8 @@ export function productMessage({ product, variant, qty = 1, price }) {
 }
 
 // Pedido completo del carrito. Los campos de texto se sanitizan antes de entrar al enlace.
-export function cartMessage({ lines, subtotal, shippingFee = 0, total, department, address, coords, note }) {
-  const out = ["Hola IronGain SV, quiero hacer este pedido:", ""];
+export function cartMessage({ lines, subtotal, shippingFee = 0, total, department, address, note }) {
+  const out = ["Hola IronGain SV, quiero cotizar/confirmar este pedido:", ""];
   lines.forEach((l, i) => {
     const variant = l.variant ? ` (${cleanText(l.variant, 80)})` : "";
     out.push(`${i + 1}. ${cleanText(l.product.name, 120)}${variant}`);
@@ -42,30 +42,18 @@ export function cartMessage({ lines, subtotal, shippingFee = 0, total, departmen
   });
 
   const dept = cleanText(department, 80);
-  const finalTotal = Number.isFinite(total) ? total : subtotal + (Number(shippingFee) || 0);
+  const addr = cleanMultiline(address, 300);
+  const fee = Math.max(0, Number(shippingFee) || 0);
+  const finalTotal = Number.isFinite(total) ? total : subtotal + fee;
 
   out.push("", `Subtotal: ${formatPrice(subtotal)}`);
-  if (dept) {
-    out.push(`Departamento: ${dept}`);
-    if (dept === "Santa Ana") {
-      out.push("Envío (Santa Ana): $0.00 (Retiro o entrega local)");
-    } else if (shippingFee > 0) {
-      out.push(`Envío fuera de Santa Ana: ${formatPrice(shippingFee)}`);
-    } else {
-      out.push("Envío: Por confirmar según destino");
-    }
-  }
-  out.push(`Total estimado: ${formatPrice(finalTotal)}`);
-
-  const addr = cleanText(address, 200);
-  if (addr) out.push(`Dirección / referencia: ${addr}`);
-
-  if (coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lng)) {
-    out.push(`Ubicación Maps: https://maps.google.com/?q=${coords.lat.toFixed(6)},${coords.lng.toFixed(6)}`);
-  }
+  if (dept) out.push(`Departamento: ${dept}`);
+  if (addr) out.push(`Dirección completa: ${addr}`);
+  out.push(`Costo de envío: ${fee > 0 ? formatPrice(fee) : "Gratis"}`);
+  out.push(`Total del pedido: ${formatPrice(finalTotal)}`);
 
   const n = cleanMultiline(note, 300);
   if (n) out.push(`Nota: ${n}`);
-  out.push("", "Gracias, quedo atento para confirmar disponibilidad y envío.");
+  out.push("", "Quedo atento para confirmar disponibilidad y si aplica algún descuento por volumen.");
   return out.join("\n");
 }

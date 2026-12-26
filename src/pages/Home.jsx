@@ -9,7 +9,7 @@ import { safeUrl } from "../lib/sanitize";
 import { waLink } from "../lib/whatsapp";
 
 export default function Home() {
-  const { products, settings, plans, loading } = useStore();
+  const { products, settings, plans, loading, userDepartment } = useStore();
   usePageMeta(
     "",
     "Nutrición deportiva y suplementos de calidad. Maquinaria de gimnasio. Envíos a todo El Salvador. Gimnasio en Santa Ana."
@@ -172,7 +172,7 @@ export default function Home() {
                 <h2 id="promo-title">
                   {machine.name} {machine.brand}
                 </h2>
-                <div className="promo__price">{formatPrice(minPrice(machine))}</div>
+                <div className="promo__price">{formatPrice(minPrice(machine, userDepartment))}</div>
                 {machineBullets.length > 0 && (
                   <ul className="promo__list">
                     {machineBullets.map((b) => (

@@ -364,8 +364,19 @@ function ProductForm({ initial, brands, categories, sections, onCancel, onSaved 
         </div>
 
         <div className="field">
-          <label htmlFor="pf-price">Precio USD</label>
+          <label htmlFor="pf-price">Precio Santa Ana (USD)</label>
           <input id="pf-price" className="input" inputMode="decimal" value={f.price} onChange={set("price")} />
+        </div>
+        <div className="field">
+          <label htmlFor="pf-price-outside">Precio Departamental (USD, opcional — si está vacío usa el de Santa Ana)</label>
+          <input
+            id="pf-price-outside"
+            className="input"
+            inputMode="decimal"
+            value={f.price_outside}
+            onChange={set("price_outside")}
+            placeholder="Vacío = usar precio Santa Ana"
+          />
         </div>
         <div className="field">
           <label htmlFor="pf-compare">Precio anterior (oferta, opcional)</label>
@@ -379,9 +390,9 @@ function ProductForm({ initial, brands, categories, sections, onCancel, onSaved 
             inputMode="decimal"
             value={f.shipping_fee_outside}
             onChange={set("shipping_fee_outside")}
-            placeholder="Vacío = usar tarifa general"
+            placeholder="0.00 (Vacío = Gratis / usar tarifa general)"
           />
-          <small>Útil para maquinaria pesada; si lo dejas vacío aplica la tarifa general.</small>
+          <small>Útil para maquinaria pesada; si lo dejas vacío aplica la tarifa general ($0.00 gratis por defecto).</small>
         </div>
         <div className="field">
           <label htmlFor="pf-stock">Stock general</label>

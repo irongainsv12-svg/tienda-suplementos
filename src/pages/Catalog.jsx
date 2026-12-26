@@ -27,7 +27,7 @@ export default function Catalog({ fallbackSlug = "" }) {
   const { slug: routeSlug } = useParams();
   const activeSlug = routeSlug || fallbackSlug || "suplementos";
 
-  const { products, sections, loading } = useStore();
+  const { products, sections, loading, userDepartment } = useStore();
   const [params, setParams] = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);
 
@@ -69,8 +69,8 @@ export default function Catalog({ fallbackSlug = "" }) {
       (p) => (!category || p.category === category) && (!brands.length || brands.includes(p.brand)) && (!onlyStock || isInStock(p))
     );
     const soldOutLast = (a, b) => Number(isInStock(b)) - Number(isInStock(a));
-    if (sort === "precio-asc") list = [...list].sort((a, b) => soldOutLast(a, b) || displayPrice(a) - displayPrice(b));
-    else if (sort === "precio-desc") list = [...list].sort((a, b) => soldOutLast(a, b) || displayPrice(b) - displayPrice(a));
+    if (sort === "precio-asc") list = [...list].sort((a, b) => soldOutLast(a, b) || displayPrice(a, userDepartment) - displayPrice(b, userDepartment));
+    else if (sort === "precio-desc") list = [...list].sort((a, b) => soldOutLast(a, b) || displayPrice(b, userDepartment) - displayPrice(a, userDepartment));
     else
       list = [...list].sort(
         (a, b) =>
@@ -79,7 +79,7 @@ export default function Catalog({ fallbackSlug = "" }) {
           String(b.created_at).localeCompare(String(a.created_at))
       );
     return list;
-  }, [pool, category, brands, onlyStock, sort]);
+  }, [pool, category, brands, onlyStock, sort, userDepartment]);
 
   const update = (mutate) => {
     const next = new URLSearchParams(params);

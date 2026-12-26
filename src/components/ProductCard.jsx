@@ -18,16 +18,16 @@ import { trackEvent } from "../lib/analytics";
 
 export default function ProductCard({ product }) {
   const { add, openCart } = useCart();
-  const { settings } = useStore();
+  const { settings, userDepartment } = useStore();
   const variants = getVariants(product);
   const [variantName, setVariantName] = useState(() => firstAvailableVariant(product)?.name || "");
 
   const variant = variantName ? findVariant(product, variantName) : null;
-  const price = variantPrice(product, variant);
+  const price = variantPrice(product, variant, userDepartment);
   const stock = variantStock(product, variant);
   const available = variants.length ? stock > 0 : isInStock(product);
   const soldOutAll = !isInStock(product);
-  const sale = isOnSale(product, price) && available;
+  const sale = isOnSale(product, price, userDepartment) && available;
 
   const waHref = waLink(
     settings.whatsapp_number,

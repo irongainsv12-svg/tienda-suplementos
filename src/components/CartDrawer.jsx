@@ -1,17 +1,11 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { MapPin, Loader2, ExternalLink, X } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { useStore } from "../context/StoreContext";
 import { formatPrice } from "../lib/format";
 import { cartMessage, waLink } from "../lib/whatsapp";
-import { cleanText, cleanMultiline } from "../lib/sanitize";
-import {
-  DEPARTAMENTOS,
-  calculateCartShipping,
-  geolocationErrorMessage,
-  reverseGeocodeDepartment,
-} from "../lib/locations";
+import { cleanMultiline } from "../lib/sanitize";
+import { DEPARTAMENTOS, calculateCartShipping } from "../lib/locations";
 import { CloseIcon, WhatsAppIcon } from "./Icons";
 import { useOverlay } from "./useOverlay";
 import { trackEvent } from "../lib/analytics";
@@ -20,9 +14,9 @@ export default function CartDrawer() {
   const { lines, count, subtotal, meta, updateMeta, setQty, remove, clear, open, closeCart } = useCart();
   const { settings, selectUserDepartment } = useStore();
   const deptRef = useRef(null);
-  const [locBusy, setLocBusy] = useState(false);
-  const [locError, setLocError] = useState("");
+  const addressRef = useRef(null);
   const [deptError, setDeptError] = useState(false);
+  const [addressError, setAddressError] = useState(false);
 
   useOverlay(open, closeCart);
 
@@ -30,11 +24,12 @@ export default function CartDrawer() {
 
   const valid = lines.filter((l) => !l.unavailable);
   const dept = DEPARTAMENTOS.includes(meta.department) ? meta.department : "";
+  const address = cleanMultiline(meta.address, 300);
   const outsideFee = Math.max(0, Number(settings.outside_santa_ana_fee) || 0);
   const { shippingFee } = calculateCartShipping(valid, dept, outsideFee);
   const total = subtotal + shippingFee;
 
-  const canSend = valid.length > 0 && !!dept;
+  const canSend = valid.length > 0 && !!dept && address.trim().length > 0;
   const href = canSend
     ? waLink(
         settings.whatsapp_number,
@@ -44,46 +39,11 @@ export default function CartDrawer() {
           shippingFee,
           total,
           department: dept,
-          address: cleanText(meta.address, 200),
-          coords: meta.coords,
+          address,
           note: cleanMultiline(meta.note, 300),
         })
       )
     : null;
-
-  const handleGeolocation = () => {
-    setLocError("");
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setLocError("Tu navegador no soporta geolocalización. Puedes escribir tu dirección arriba.");
-      return;
-    }
-    setLocBusy(true);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = Number(pos.coords.latitude.toFixed(6));
-        const lng = Number(pos.coords.longitude.toFixed(6));
-        updateMeta({ coords: { lat, lng } });
-
-        const detected = await reverseGeocodeDepartment(lat, lng);
-        setLocBusy(false);
-        if (detected) {
-          setDeptError(false);
-          updateMeta({ department: detected });
-          selectUserDepartment(detected, "gps");
-        }
-      },
-      (err) => {
-        setLocBusy(false);
-        setLocError(geolocationErrorMessage(err));
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-    );
-  };
-
-  const mapsLink =
-    meta.coords && Number.isFinite(meta.coords.lat) && Number.isFinite(meta.coords.lng)
-      ? `https://maps.google.com/?q=${meta.coords.lat.toFixed(6)},${meta.coords.lng.toFixed(6)}`
-      : "";
 
   return (
     <>
@@ -120,7 +80,7 @@ export default function CartDrawer() {
                       {l.product.brand}
                       {l.variant ? ` · ${l.variant}` : ""}
                     </div>
-                    {dept && dept !== "Santa Ana" && l.product.shipping_fee_outside != null && (
+                    {dept && dept !== "Santa Ana" && l.product.shipping_fee_outside != null && Number(l.product.shipping_fee_outside) > 0 && (
                       <div className="line__meta" style={{ color: "var(--gold)" }}>
                         Envío específico: {formatPrice(l.product.shipping_fee_outside)} c/u
                       </div>
@@ -171,44 +131,28 @@ export default function CartDrawer() {
                     </option>
                   ))}
                 </select>
-                {deptError && !dept && <small className="field-err">Selecciona un departamento para calcular tu envío.</small>}
+                {deptError && !dept && <small className="field-err">Selecciona un departamento para calcular tu pedido.</small>}
               </div>
 
               <div className="field">
-                <label htmlFor="cart-address">Dirección o punto de referencia</label>
-                <input
+                <label htmlFor="cart-address">Dirección completa de entrega *</label>
+                <textarea
+                  ref={addressRef}
                   id="cart-address"
-                  className="input"
-                  maxLength={200}
-                  placeholder="Colonia, calle, casa o punto de referencia"
+                  className={`textarea ${addressError && !address.trim() ? "is-invalid" : ""}`}
+                  rows={2}
+                  maxLength={300}
+                  placeholder="Municipio/distrito, colonia/calle, número de casa y punto de referencia"
                   value={meta.address}
-                  onChange={(e) => updateMeta({ address: e.target.value })}
+                  onChange={(e) => {
+                    setAddressError(false);
+                    updateMeta({ address: e.target.value });
+                  }}
+                  required
                 />
-              </div>
-
-              <div className="geo-box">
-                <div className="geo-box__actions">
-                  <button type="button" className="btn btn-outline btn-sm" onClick={handleGeolocation} disabled={locBusy}>
-                    {locBusy ? <Loader2 size={14} className="spin" /> : <MapPin size={14} />}
-                    {locBusy ? "Obteniendo ubicación..." : "Usar mi ubicación actual"}
-                  </button>
-                  {mapsLink && (
-                    <div className="geo-box__saved">
-                      <a href={mapsLink} target="_blank" rel="noopener noreferrer" className="geo-link">
-                        <ExternalLink size={13} /> Ver en Google Maps
-                      </a>
-                      <button
-                        type="button"
-                        className="geo-clear"
-                        aria-label="Quitar ubicación"
-                        onClick={() => updateMeta({ coords: null })}
-                      >
-                        <X size={14} />
-                      </button>
-                    </div>
-                  )}
-                </div>
-                {locError && <small className="field-err">{locError}</small>}
+                {addressError && !address.trim() && (
+                  <small className="field-err">Ingresa tu dirección completa de entrega antes de enviar el pedido.</small>
+                )}
               </div>
 
               <div className="field">
@@ -232,13 +176,9 @@ export default function CartDrawer() {
                 </div>
                 {dept && (
                   <div className="cart-summary__row">
-                    <span>{dept === "Santa Ana" ? "Envío (Santa Ana)" : shippingFee > 0 ? "Envío fuera de Santa Ana" : "Envío"}</span>
-                    <span className={dept === "Santa Ana" ? "is-free" : ""}>
-                      {dept === "Santa Ana"
-                        ? "$0.00 (Retiro o entrega local)"
-                        : shippingFee > 0
-                        ? formatPrice(shippingFee)
-                        : "Por confirmar"}
+                    <span>{shippingFee > 0 ? "Envío fuera de Santa Ana" : "Envío"}</span>
+                    <span className={shippingFee === 0 ? "is-free" : ""}>
+                      {shippingFee > 0 ? formatPrice(shippingFee) : "Envío gratis"}
                     </span>
                   </div>
                 )}
@@ -246,7 +186,7 @@ export default function CartDrawer() {
                   <small className="muted">{settings.shipping_note}</small>
                 )}
                 <div className="subtotal" style={{ marginTop: 4 }}>
-                  <span>Total estimado</span>
+                  <span>Total del pedido</span>
                   <strong>{formatPrice(total)}</strong>
                 </div>
               </div>
@@ -277,8 +217,13 @@ export default function CartDrawer() {
                   className="btn btn-wa-solid btn-block"
                   disabled={valid.length === 0}
                   onClick={() => {
-                    setDeptError(true);
-                    deptRef.current?.focus();
+                    if (!dept) {
+                      setDeptError(true);
+                      deptRef.current?.focus();
+                    } else if (!address.trim()) {
+                      setAddressError(true);
+                      addressRef.current?.focus();
+                    }
                   }}
                 >
                   <WhatsAppIcon width="18" height="18" /> Enviar pedido por WhatsApp
