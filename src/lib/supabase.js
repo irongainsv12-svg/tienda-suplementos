@@ -16,7 +16,7 @@ export const isSupabaseConfigured = looksValid;
 // Si no hay variables de entorno, la tienda funciona con src/data/fallbackData.js
 export const supabase = looksValid
   ? createClient(url, anonKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
     })
   : null;
 

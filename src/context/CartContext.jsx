@@ -33,14 +33,9 @@ export function CartProvider({ children }) {
   });
   const [meta, setMeta] = useState(() => {
     const m = readJSON(META_KEY, {});
-    const validCoords =
-      m.coords && typeof m.coords.lat === "number" && typeof m.coords.lng === "number"
-        ? { lat: m.coords.lat, lng: m.coords.lng }
-        : null;
     return {
       department: cleanText(m.department ?? m.city ?? userDepartment ?? "", 80),
       address: cleanMultiline(m.address ?? "", 300),
-      coords: validCoords,
       note: cleanMultiline(m.note, 300),
     };
   });
@@ -141,7 +136,6 @@ export function CartProvider({ children }) {
       setMeta((m) => ({
         department: patch.department !== undefined ? String(patch.department).slice(0, 80) : m.department,
         address: patch.address !== undefined ? String(patch.address).slice(0, 300) : m.address,
-        coords: patch.coords !== undefined ? patch.coords : m.coords,
         note: patch.note !== undefined ? String(patch.note).slice(0, 300) : m.note,
       })),
     []

@@ -1,24 +1,29 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MapPin, X, Check } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "../context/StoreContext";
 import { useCart } from "../context/CartContext";
 import { useOverlay } from "./useOverlay";
 import { DEPARTAMENTOS } from "../lib/locations";
-import { formatPrice } from "../lib/format";
 
 export default function LocationModal() {
-  const { userDepartment, selectUserDepartment, locationModalOpen, closeLocationModal, settings } = useStore();
+  const { userDepartment, selectUserDepartment, locationModalOpen, closeLocationModal } = useStore();
   const { updateMeta } = useCart();
 
   const [selected, setSelected] = useState(userDepartment || "");
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    if (locationModalOpen) {
+      setSelected(userDepartment || "");
+      setError("");
+    }
+  }, [locationModalOpen, userDepartment]);
+
   useOverlay(locationModalOpen, closeLocationModal);
 
   if (!locationModalOpen) return null;
 
-  const outsideFee = Math.max(0, Number(settings.outside_santa_ana_fee) || 0);
   const currentValue = selected || userDepartment;
 
   const handleConfirmManual = (e) => {
@@ -41,7 +46,7 @@ export default function LocationModal() {
         <div className="loc-modal__head">
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <MapPin size={18} style={{ color: "var(--gold)" }} aria-hidden="true" />
-            <h2 id="loc-modal-title">¿En qué departamento entregamos?</h2>
+            <h2 id="loc-modal-title">¿Dónde te entregamos?</h2>
           </div>
           <button type="button" className="icon-btn" onClick={closeLocationModal} aria-label="Cerrar selector de ubicación">
             <X size={20} />
@@ -50,8 +55,7 @@ export default function LocationModal() {
 
         <div className="loc-modal__body">
           <p className="muted" style={{ fontSize: 14 }}>
-            Elige tu departamento para ver los precios correspondientes y condiciones de entrega.
-            {outsideFee > 0 ? ` Fuera de Santa Ana aplica envío desde ${formatPrice(outsideFee)}.` : " Envío gratis por defecto."}
+            Selecciona tu departamento para mostrarte los precios correspondientes.
           </p>
 
           {error && (
